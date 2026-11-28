@@ -515,6 +515,7 @@ function workoutHTML(){
   h+=`<button class="btn plain" data-act="open-ex" style="margin-bottom:12px">운동 추가</button>`;
   if(!d.session?.end)h+=`<button class="btn end" data-act="finish">운동 종료</button>`;
   else h+=`<button class="btn soft" data-act="show-sum">오늘 운동 요약 보기</button>`;
+  h+=`<button class="link" data-act="reset-day" style="display:block;margin:18px auto 0;color:var(--red)">초기화하고 다시 고르기</button>`;
   return h;
 }
 function renameExercise(w){
@@ -644,12 +645,22 @@ function calHTML(){
   h+=`<div class="label">${longDate(calSel)}</div><div class="card">`;
   if(!st.sets&&!sd.foods.length)h+=`<div class="sub">기록이 없어요</div>`;
   if(st.sets){
-    h+=`<div>${[...st.parts].map(pill).join('')}</div><div class="sub" style="margin:4px 0 6px">${st.ex}종목 · ${st.sets}세트 · ${fmt(st.vol)}kg${ses?.end&&ses.start?` · ${Math.max(1,Math.round((ses.end-ses.start)/6e4))}분`:''}</div><div class="rl">`;
-    for(const w of sd.workouts){const a=exStats(w);if(!a.sets)continue;h+=`<div class="r">${pdot(w.part)}<div class="t">${esc(w.name)}<small>${esc(setsText(w))}</small></div></div>`}
+    const mins=ses?.end&&ses.start?Math.max(1,Math.round((ses.end-ses.start)/6e4)):0;
+    h+=`<div>${[...st.parts].map(pill).join('')}</div><div class="sub" style="margin:4px 0 6px">${st.ex}종목 · ${st.sets}세트 · ${fmt(st.vol)}kg${mins?` · ${mins}분`:''}${sd.routine?' · 루틴':''}</div><div class="rl">`;
+    for(const w of sd.workouts){
+      if(!exStats(w).sets)continue;
+      const sets=w.sets.filter(x=>x.done!==false&&+x.r>0).map(x=>(x.warm?'W ':'')+(+x.w?fmt(x.w)+'×':'')+x.r+(x.feel?` ${x.feel}`:'')).join(' · ');
+      h+=`<div class="r">${pdot(w.part)}<div class="t">${esc(w.name)}<small>${esc(sets)}</small>${w.memo?`<small>${esc(w.memo)}</small>`:''}</div></div>`;
+    }
     h+=`</div>`;
   }
   if(sd.foods.length)h+=`<div class="sub" style="margin-top:8px">식단 ${sd.foods.length}개${fs.kcal?` · ${fmt(Math.round(fs.kcal))} kcal`:''}</div>`;
-  h+=`<button class="btn soft" data-act="goto" data-v="${calSel}" style="margin-top:14px">이 날 기록 ${st.sets||sd.foods.length?'보기':'추가'}</button></div>`;
+  const t0=today();
+  if(st.sets){
+    h+=`<div class="row" style="margin-top:14px">${ses?.end?`<button class="btn soft" data-act="cal-sum" data-v="${calSel}" style="flex:1">요약 보기</button>`:''}
+      ${calSel!==t0?`<button class="btn" data-act="redo" data-v="${calSel}" style="flex:1">이 루틴 다시 하기</button>`:''}</div>`;
+  }
+  h+=`<button class="link" data-act="goto" data-v="${calSel}" style="display:block;margin:14px auto 0">이 날 기록 ${st.sets||sd.foods.length?'보기·수정':'추가'}</button></div>`;
   return h;
 }
 
@@ -750,7 +761,7 @@ function renderSheet(){
     el.innerHTML=`<div class="grab"></div>${sessionHTML(s.date)}
      ${needBackup()?`<p class="foot" style="text-align:center">${backupStatus()} · <button class="link" style="font-size:13px" data-act="export">백업하기</button></p>`:''}
      <button class="btn" data-act="close" style="margin-top:8px">확인</button>
-     ${day(s.date).session?.end?`<button class="link" data-act="resume" style="display:block;margin:14px auto 0">운동 이어하기</button>`:''}`;
+     ${s.date===curDate&&day(s.date).session?.end?`<button class="link" data-act="resume" style="display:block;margin:14px auto 0">운동 이어하기</button>`:''}`;
   }else if(s.type==='ex'){
     const mine=db.customEx[s.part]||[],list=[...mine,...PRESET[s.part].filter(n=>!mine.includes(n))];
     const has=n=>s.sel.some(x=>x.part===s.part&&x.name===n),already=new Set(day(curDate).workouts.map(w=>w.name));
@@ -801,9 +812,23 @@ document.addEventListener('click',e=>{
     case'feel':s.feel===v?delete s.feel:s.feel=v;save();render();break;
     case'tp':startParts.has(v)?startParts.delete(v):startParts.add(v);render();break;
     case'routine':if(!startParts.size)return;
+      d.routine={parts:PARTS.filter(p=>startParts.has(p)),at:Date.now()};
       for(const x of buildRoutine(PARTS.filter(p=>startParts.has(p))))d.workouts.push(newExercise(x.part,x.name));
       startParts.clear();save();render();scrollTo(0,0);break;
     case'finish':finishWorkout();break;
+    case'reset-day':{
+      const n=d.workouts.reduce((a,w)=>a+exStats(w).sets,0);
+      if(!confirm(n?`오늘 운동 ${d.workouts.length}종목과 완료한 세트 ${n}개가 모두 지워져요.\n초기화할까요?`:'오늘 운동을 모두 지우고 부위 선택부터 다시 할까요?'))return;
+      d.workouts=[];delete d.session;delete d.routine;startParts.clear();save();render();scrollTo(0,0);break}
+    case'redo':{   // 달력에서 고른 날의 루틴을 오늘 다시 하기 (세트는 가장 최근 기록으로 채움)
+      const src=day(v),t=today(),td=day(t,true);
+      const list=src.workouts.filter(w=>exStats(w).sets&&!td.workouts.some(x=>x.name===w.name));
+      if(!list.length){alert('오늘 이미 같은 운동이 모두 들어 있어요');return}
+      if(td.workouts.length&&!confirm(`오늘 기록에 ${list.length}개 운동을 추가할까요?`))return;
+      curDate=t;for(const w of list)td.workouts.push(newExercise(w.part,w.name));
+      if(src.routine&&!td.routine)td.routine={parts:src.routine.parts,at:Date.now(),from:v};
+      tab='workout';localStorage.setItem(KEY+'-tab',tab);save();render();scrollTo(0,0);break}
+    case'cal-sum':openSheet({type:'sum',date:v});break;
     case'show-sum':openSheet({type:'sum',date:curDate});break;
     case'resume':delete d.session.end;save();closeSheet();render();break;
     case'open-ex':openSheet({type:'ex',part:localStorage.getItem(KEY+'-part')||'가슴',sel:[]});break;
