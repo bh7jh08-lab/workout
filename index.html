@@ -671,7 +671,8 @@ function statsHTML(){
    <div class="set-row"><span>하루 목표 칼로리</span><input id="goal" inputmode="numeric" value="${+db.settings.kcalGoal||2200}"></div>
    <div class="set-row"><button class="link" data-act="export">백업 내보내기</button><button class="link" data-act="import">백업 불러오기</button></div>
    <input type="file" id="file" accept="application/json,.json" style="display:none"></div>
-   <p class="sub" style="margin:0 16px">기록은 이 아이폰에만 저장돼요. 가끔 백업을 내보내 두세요.<br>음식 칼로리는 기본 칼로리표에 있는 음식만 자동으로 계산돼요 (근사치).</p>`;
+   ${installPrompt&&!isStandalone()?`<button class="btn" data-act="install" style="margin:0 0 14px">홈 화면에 앱 설치</button>`:''}
+   <p class="sub" style="margin:0 16px">기록은 이 휴대폰에만 저장돼요. 가끔 백업을 내보내 두세요.<br>음식 칼로리는 기본 칼로리표에 있는 음식만 자동으로 계산돼요 (근사치).</p>`;
   return h;
 }
 
@@ -763,6 +764,7 @@ document.addEventListener('click',e=>{
     // 기록
     case'wk':weekOff=Math.min(0,weekOff+ +v);render();break;
     case'theme':db.settings.theme=v;save();applyTheme();render();break;
+    case'install':installPrompt?.prompt();installPrompt?.userChoice.then(()=>{installPrompt=null;render()});break;
     case'export':exportData();break;
     case'import':document.getElementById('file').click();break;
   }
@@ -805,6 +807,12 @@ function checkDay(){const t=today();if(t!==lastToday){if(curDate===lastToday)cur
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
 setInterval(checkDay,60000);
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
+
+// 안드로이드 크롬: 설치 버튼 제공
+let installPrompt=null;
+const isStandalone=()=>window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;
+window.addEventListener?.('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(tab==='stats')render()});
+window.addEventListener?.('appinstalled',()=>{installPrompt=null;render()});
 
 applyTheme();render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
