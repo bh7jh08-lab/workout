@@ -237,6 +237,10 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 .mv{width:32px;height:32px;border-radius:8px;background:var(--fill2);color:var(--blue);display:flex;align-items:center;justify-content:center}
 .mv:disabled{opacity:.25}
 .mv .ic{width:16px;height:16px;stroke-width:2.4}
+.lastr{display:flex;align-items:center;gap:12px;background:var(--fill2);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.lastr .t{flex:1;font-size:13px;color:var(--sub);line-height:1.55}
+.lastr .t b{color:var(--text);font-weight:600}
+.close-x{width:28px;height:28px;border-radius:14px;background:var(--fill);color:var(--sub);font-size:12px;flex:none}
 .foot{font-size:13px;color:var(--sub);margin:-6px 16px 0;line-height:1.5}
 #tlist .trow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--card);position:relative;transition:box-shadow .15s,transform .15s}
 #tlist .trow.drag{z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:10px;transition:box-shadow .15s;border-top-color:transparent}
@@ -414,18 +418,6 @@ function suggest(w){
   if(max>0)return `${fmt(max)}kg로 세트마다 1회씩 더`;
   return `세트마다 1~2회 더`;
 }
-function buildRoutine(parts){
-  const per=parts.length===1?5:parts.length===2?3:2,since=addDays(curDate,-42),out=[];
-  for(const p of parts){
-    const c={},last={};
-    for(const k of sortedDays())if(k>=since&&k<curDate)for(const w of db.days[k].workouts)
-      if(w.part===p&&exStats(w).sets){c[w.name]=(c[w.name]||0)+1;last[w.name]=k}
-    const names=Object.keys(c).sort((a,b)=>c[b]-c[a]||(last[b]>last[a]?1:-1)).slice(0,per);
-    for(const n of PRESET[p])if(names.length<per&&!names.includes(n))names.push(n);
-    for(const n of names)out.push({part:p,name:n});
-  }
-  return out;
-}
 
 // ---------- 테마 ----------
 const isDark=()=>{const t=db.settings.theme||'auto';return t==='dark'||(t==='auto'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)};
@@ -478,25 +470,51 @@ function cmpHTML(w){
   const b=exStats(p.w);
   return `<span>지난번 대비</span><span>세트 ${diff(a.sets,b.sets)}</span><span>횟수 ${diff(a.reps,b.reps,'회')}</span>${b.max||a.max?`<span>최고 ${diff(a.max,b.max,'kg')}</span><span>볼륨 ${diff(a.vol,b.vol,'kg')}</span>`:''}`;
 }
-let skipPrev={};   // 날짜별로 "새로 고르기" 누른 상태
+let skipPrev={};    // 날짜별로 직전 루틴 카드를 닫았는지
+let startPick=null; // 시작 화면의 운동 선택 상태
 function prevRoutineDay(){return sortedDays().filter(k=>k<curDate).reverse().find(k=>dayStats(k).sets>0)}
-function askPrevHTML(k){
-  const d=day(k),st=dayStats(k),names=d.workouts.filter(w=>exStats(w).sets).map(w=>esc(w.name));
-  return `<div class="card"><div class="ttl">직전 루틴으로 할까요?</div>
-   <div class="sub" style="margin-bottom:8px">${md(k)} · ${daysBetween(k,curDate)}일 전 · ${st.ex}종목 ${st.sets}세트</div>
-   <div>${[...st.parts].map(pill).join('')}</div>
-   <div class="sub" style="margin:6px 0 16px;line-height:1.6">${names.join(' · ')}</div>
-   <div class="row"><button class="btn soft" data-act="prev-skip" style="flex:1">새로 고르기</button><button class="btn" data-act="redo" data-v="${k}" data-to="${curDate}" style="flex:1">그대로 하기</button></div></div>`;
+// 이 부위를 마지막으로 운동한 날의 종목들 = 지난번 루틴
+function lastPartRoutine(part){
+  const k=sortedDays().filter(k=>k<curDate).reverse().find(k=>db.days[k].workouts.some(w=>w.part===part&&exStats(w).sets));
+  return k?{date:k,names:db.days[k].workouts.filter(w=>w.part===part&&exStats(w).sets).map(w=>w.name)}:null;
+}
+// 운동 고르기 (시작 화면·운동 추가 창 공용)
+function pickerHTML(s){
+  const mine=db.customEx[s.part]||[],list=[...mine,...PRESET[s.part].filter(n=>!mine.includes(n))];
+  const has=n=>s.sel.some(x=>x.part===s.part&&x.name===n),already=new Set(day(curDate).workouts.map(w=>w.name));
+  const lr=lastPartRoutine(s.part);
+  return `<div class="seg">${PARTS.map(p=>`<button class="${p===s.part?'on':''}" data-act="sp" data-v="${p}">${p}${s.sel.some(x=>x.part===p)?' •':''}</button>`).join('')}</div>
+   ${lr?`<div class="lastr"><div class="t"><b>지난번 ${s.part} 루틴</b> · ${md(lr.date)}<br>${lr.names.map(esc).join(' · ')}</div><button class="link" data-act="load-part" style="font-weight:600;white-space:nowrap">불러오기</button></div>`:''}
+   <div class="chips">${list.map(n=>already.has(n)?`<button class="chip" disabled>${esc(n)}</button>`:
+      `<button class="chip ${has(n)?'on':''}" data-act="sn" data-v="${esc(n)}">${esc(n)}${mine.includes(n)?'<small>★</small>':''}</button>`).join('')}</div>
+   <div class="row"><input id="exName" placeholder="목록에 없는 운동 직접 입력"><button class="link" style="padding:0 6px;white-space:nowrap" data-act="save-ex">저장</button></div>`;
 }
 function startHTML(){
+  if(!startPick||startPick.date!==curDate)startPick={date:curDate,part:localStorage.getItem(KEY+'-part')||'가슴',sel:[]};
+  let h='';
   const pk=db.settings.askPrev!==false&&!skipPrev[curDate]&&prevRoutineDay();
-  if(pk)return askPrevHTML(pk);
-  const lastOf=p=>{const k=sortedDays().filter(k=>k<curDate).reverse().find(k=>db.days[k].workouts.some(w=>w.part===p&&exStats(w).sets));return k?`${daysBetween(k,curDate)}일 전`:'기록 없음'};
-  return `<div class="card"><div class="ttl">${curDate===today()?'오늘':'이 날'} 어떤 부위를 운동할까요?</div>
-   <div class="sub">고른 부위로 지난 기록 기반 루틴을 짜드려요</div>
-   <div class="pgrid">${PARTS.map(p=>`<button class="pbtn ${startParts.has(p)?'on':''}" style="--c:var(--c-${p})" data-act="tp" data-v="${p}"><i class="dot"></i><b>${p}</b><small>${lastOf(p)}</small></button>`).join('')}</div>
-   <button class="btn" data-act="routine" ${startParts.size?'':'disabled'}>루틴 만들기</button></div>
-   <button class="btn plain" data-act="open-ex">운동 직접 선택</button>`;
+  if(pk){
+    const st=dayStats(pk),names=day(pk).workouts.filter(w=>exStats(w).sets).map(w=>esc(w.name));
+    h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><div class="ttl">직전 루틴 불러오기</div><div class="sub">${md(pk)} · ${daysBetween(pk,curDate)}일 전 · ${[...st.parts].join('·')} ${st.ex}종목</div></div>
+      <button class="close-x" data-act="prev-skip" aria-label="닫기">✕</button></div>
+     <div class="sub" style="margin:8px 0 14px;line-height:1.6">${names.join(' · ')}</div>
+     <button class="btn" data-act="redo" data-v="${pk}" data-to="${curDate}">그대로 불러오기</button></div>`;
+  }
+  const n=startPick.sel.length;
+  h+=`<div class="card"><div class="ttl" style="margin-bottom:12px">운동 고르기</div>${pickerHTML(startPick)}
+    <button class="btn" data-act="start-ex" style="margin-top:16px" ${n?'':'disabled'}>${n?`${n}개 운동 시작`:'운동을 선택하세요'}</button></div>`;
+  return h;
+}
+const curPick=()=>sheetState?.type==='ex'?sheetState:startPick;
+const rePick=()=>sheetState?.type==='ex'?renderSheet():render();
+function addPicked(P){
+  const d=day(curDate,true),typed=document.getElementById('exName')?.value.trim();
+  if(typed){saveCustom(P.part,typed);if(!P.sel.some(x=>x.name===typed))P.sel.push({part:P.part,name:typed})}
+  if(!P.sel.length)return 0;
+  for(const x of P.sel)if(!d.workouts.some(w=>w.name===x.name))d.workouts.push(newExercise(x.part,x.name));
+  if(P.loaded&&!d.routine)d.routine={parts:PARTS.filter(p=>P.sel.some(x=>x.part===p)),at:Date.now()};
+  save();return P.sel.length;
 }
 function workoutHTML(){
   const d=day(curDate);
@@ -776,14 +794,7 @@ function renderSheet(){
      <button class="btn" data-act="close" style="margin-top:8px">확인</button>
      ${s.date===curDate&&day(s.date).session?.end?`<button class="link" data-act="resume" style="display:block;margin:14px auto 0">운동 이어하기</button>`:''}`;
   }else if(s.type==='ex'){
-    const mine=db.customEx[s.part]||[],list=[...mine,...PRESET[s.part].filter(n=>!mine.includes(n))];
-    const has=n=>s.sel.some(x=>x.part===s.part&&x.name===n),already=new Set(day(curDate).workouts.map(w=>w.name));
-    el.innerHTML=`<div class="grab"></div><div class="sh-head"><button class="link" data-act="close">취소</button><b>운동 추가</b><button class="link" data-act="add-ex" style="font-weight:600;${s.sel.length?'':'opacity:.3'}">추가${s.sel.length?` ${s.sel.length}`:''}</button></div>
-     <div class="seg">${PARTS.map(p=>`<button class="${p===s.part?'on':''}" data-act="sp" data-v="${p}">${p}${s.sel.some(x=>x.part===p)?' •':''}</button>`).join('')}</div>
-     <div class="chips">${list.map(n=>already.has(n)?`<button class="chip" disabled>${esc(n)}</button>`:
-        `<button class="chip ${has(n)?'on':''}" data-act="sn" data-v="${esc(n)}">${esc(n)}${mine.includes(n)?'<small>★</small>':''}</button>`).join('')}</div>
-     <div class="row"><input id="exName" placeholder="목록에 없는 운동 직접 입력"><button class="link" style="padding:0 6px;white-space:nowrap" data-act="save-ex">저장</button></div>
-     `;
+    el.innerHTML=`<div class="grab"></div><div class="sh-head"><button class="link" data-act="close">취소</button><b>운동 추가</b><button class="link" data-act="add-ex" style="font-weight:600;${s.sel.length?'':'opacity:.3'}">추가${s.sel.length?` ${s.sel.length}`:''}</button></div>${pickerHTML(s)}`;
   }else if(s.type==='food'){
     el.innerHTML=`<div class="grab"></div><div class="sh-head"><span style="width:40px"></span><b>음식 기록</b><button class="link" data-act="close" style="font-weight:600">완료</button></div>
      <div class="seg">${MEALS.map(m=>`<button class="${m===s.meal?'on':''}" data-act="sm" data-v="${m}">${m}</button>`).join('')}</div>
@@ -823,11 +834,6 @@ document.addEventListener('click',e=>{
     case'snote':openSets.has(s)?openSets.delete(s):openSets.add(s);render();break;
     case'warm':s.warm?delete s.warm:s.warm=true;save();render();break;
     case'feel':s.feel===v?delete s.feel:s.feel=v;save();render();break;
-    case'tp':startParts.has(v)?startParts.delete(v):startParts.add(v);render();break;
-    case'routine':if(!startParts.size)return;
-      d.routine={parts:PARTS.filter(p=>startParts.has(p)),at:Date.now()};
-      for(const x of buildRoutine(PARTS.filter(p=>startParts.has(p))))d.workouts.push(newExercise(x.part,x.name));
-      startParts.clear();save();render();scrollTo(0,0);break;
     case'finish':finishWorkout();break;
     case'reset-day':{
       const n=d.workouts.reduce((a,w)=>a+exStats(w).sets,0);
@@ -847,16 +853,16 @@ document.addEventListener('click',e=>{
     case'show-sum':openSheet({type:'sum',date:curDate});break;
     case'resume':delete d.session.end;save();closeSheet();render();break;
     case'open-ex':openSheet({type:'ex',part:localStorage.getItem(KEY+'-part')||'가슴',sel:[]});break;
-    case'sp':sheetState.part=v;localStorage.setItem(KEY+'-part',v);renderSheet();break;
-    case'sn':{const S=sheetState,i=S.sel.findIndex(x=>x.part===S.part&&x.name===v);i>=0?S.sel.splice(i,1):S.sel.push({part:S.part,name:v});renderSheet();break}
-    case'save-ex':{const S=sheetState,n=document.getElementById('exName').value.trim();if(!n)return;
-      saveCustom(S.part,n);save();if(!S.sel.some(x=>x.part===S.part&&x.name===n))S.sel.push({part:S.part,name:n});renderSheet();break}
-    case'add-ex':{
-      const S=sheetState,typed=document.getElementById('exName').value.trim();
-      if(typed){saveCustom(S.part,typed);if(!S.sel.some(x=>x.name===typed))S.sel.push({part:S.part,name:typed})}
-      if(!S.sel.length)return;
-      for(const x of S.sel)if(!d.workouts.some(w=>w.name===x.name))d.workouts.push(newExercise(x.part,x.name));
-      save();closeSheet();render();break}
+    case'sp':{const P=curPick();P.part=v;localStorage.setItem(KEY+'-part',v);rePick();break}
+    case'sn':{const P=curPick(),i=P.sel.findIndex(x=>x.part===P.part&&x.name===v);i>=0?P.sel.splice(i,1):P.sel.push({part:P.part,name:v});rePick();break}
+    case'load-part':{const P=curPick(),lr=lastPartRoutine(P.part);if(!lr)return;
+      const already=new Set(d.workouts.map(w=>w.name));
+      for(const n of lr.names)if(!already.has(n)&&!P.sel.some(x=>x.name===n))P.sel.push({part:P.part,name:n});
+      P.loaded=true;rePick();break}
+    case'save-ex':{const P=curPick(),n=document.getElementById('exName').value.trim();if(!n)return;
+      saveCustom(P.part,n);save();if(!P.sel.some(x=>x.part===P.part&&x.name===n))P.sel.push({part:P.part,name:n});rePick();break}
+    case'add-ex':if(addPicked(sheetState)){closeSheet();render()}break;
+    case'start-ex':if(addPicked(startPick)){startPick=null;render();scrollTo(0,0)}break;
     // 식단
     case'open-food':openSheet({type:'food',meal:defaultMeal(),q:'',added:[]});setTimeout(()=>document.getElementById('fq')?.focus(),350);break;
     case'sm':sheetState.meal=v;renderSheet();break;
