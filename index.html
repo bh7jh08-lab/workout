@@ -92,6 +92,7 @@ nav.tabs button:active{opacity:1}
 
 /* 운동 카드 */
 .ex-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ptag{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
 .ex-head .nm{flex:1;font-size:17px;font-weight:600;text-align:left}
 .guide{background:var(--fill2);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:12px;color:var(--sub)}
 .guide b{color:var(--text);font-weight:600}
@@ -527,7 +528,7 @@ function workoutHTML(){
   if(!d.workouts.length)return startHTML();
   let h=`<div class="card" id="sum">${summaryHTML()}</div>`;
   for(const w of d.workouts){
-    h+=`<div class="card"><div class="ex-head">${pdot(w.part)}<button class="nm" data-act="rename" data-wid="${w.id}">${esc(w.name)}</button></div>
+    h+=`<div class="card"><div class="ex-head"><span class="ptag" style="--c:var(--c-${w.part})">${w.part}</span><button class="nm" data-act="rename" data-wid="${w.id}">${esc(w.name)}</button></div>
      ${guideHTML(w)}
      <div class="set-g h2"><span>세트</span><span>kg</span><span>회</span><span>메모</span><span>완료</span></div>`;
     let no=0;
