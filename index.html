@@ -288,9 +288,24 @@ const FOODS=[
 ];
 
 // ---------- 저장 ----------
-const KEY='fitlog-v1';
-function blank(){return{days:{},customEx:{},customFoods:[],settings:{kcalGoal:2200,theme:'auto'}}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.days){const b=blank();return Object.assign(b,d,{settings:Object.assign(b.settings,d.settings)})}}catch(e){}return blank()}
+// ⚠️ 저장 키(KEY)는 절대 바꾸지 말 것 — 바꾸면 사용자 기록이 안 보이게 됨.
+// 저장 형식을 바꿀 땐 SCHEMA를 올리고 migrate()에 변환 단계를 추가 (기존 기록은 변환해서 유지).
+const KEY='fitlog-v1',SCHEMA=2;
+function blank(){return{schema:SCHEMA,days:{},customEx:{},customFoods:[],settings:{kcalGoal:2200,theme:'auto'}}}
+function migrate(d){
+  const from=d.schema||1;
+  if(from<SCHEMA)try{localStorage.setItem(KEY+'-before-v'+SCHEMA,JSON.stringify(d))}catch(e){}  // 변환 전 자동 백업
+  // if(from<3){ ... 다음 형식 변경 시 여기에 변환 추가 ... }
+  d.schema=SCHEMA;return d;
+}
+function load(){
+  const raw=localStorage.getItem(KEY);
+  if(!raw)return blank();
+  try{const d=JSON.parse(raw);if(d&&d.days){const b=blank();return migrate(Object.assign(b,d,{settings:Object.assign(b.settings,d.settings),schema:d.schema}))}}catch(e){}
+  // 읽을 수 없는 데이터는 지우지 않고 따로 보관
+  try{localStorage.setItem(KEY+'-unreadable-'+Date.now(),raw)}catch(e){}
+  return blank();
+}
 let db=load();
 function save(){
   for(const k in db.days){const d=db.days[k];if(!d.workouts.length&&!d.foods.length)delete db.days[k]}
