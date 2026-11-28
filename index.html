@@ -370,7 +370,7 @@ const hm=ts=>{const d=new Date(ts);return `${pad(d.getHours())}:${pad(d.getMinut
 
 // ---------- 상태 ----------
 let curDate=today(),lastToday=curDate,tab=localStorage.getItem(KEY+'-tab')||'';
-let sheetState=null,statEx=null,startParts=new Set(),weekOff=0,openFood=null;
+let sheetState=null,statEx=null,weekOff=0,openFood=null;
 let calMonth=curDate.slice(0,8)+'01',calSel=curDate;
 const openSets=new WeakSet();
 
@@ -470,41 +470,47 @@ function cmpHTML(w){
   const b=exStats(p.w);
   return `<span>지난번 대비</span><span>세트 ${diff(a.sets,b.sets)}</span><span>횟수 ${diff(a.reps,b.reps,'회')}</span>${b.max||a.max?`<span>최고 ${diff(a.max,b.max,'kg')}</span><span>볼륨 ${diff(a.vol,b.vol,'kg')}</span>`:''}`;
 }
-let skipPrev={};    // 날짜별로 직전 루틴 카드를 닫았는지
-let startPick=null; // 시작 화면의 운동 선택 상태
-function prevRoutineDay(){return sortedDays().filter(k=>k<curDate).reverse().find(k=>dayStats(k).sets>0)}
+let startPick=null; // 시작 화면 상태: 1) 부위 선택 → 2) 지난 루틴 물어보기 → 3) 운동 직접 고르기
 // 이 부위를 마지막으로 운동한 날의 종목들 = 지난번 루틴
 function lastPartRoutine(part){
   const k=sortedDays().filter(k=>k<curDate).reverse().find(k=>db.days[k].workouts.some(w=>w.part===part&&exStats(w).sets));
   return k?{date:k,names:db.days[k].workouts.filter(w=>w.part===part&&exStats(w).sets).map(w=>w.name)}:null;
 }
-// 운동 고르기 (시작 화면·운동 추가 창 공용)
+// 운동 고르기 칩 (시작 화면 3단계·운동 추가 창 공용)
 function pickerHTML(s){
+  const parts=s.parts?.length?s.parts:PARTS;
   const mine=db.customEx[s.part]||[],list=[...mine,...PRESET[s.part].filter(n=>!mine.includes(n))];
   const has=n=>s.sel.some(x=>x.part===s.part&&x.name===n),already=new Set(day(curDate).workouts.map(w=>w.name));
-  const lr=lastPartRoutine(s.part);
-  return `<div class="seg">${PARTS.map(p=>`<button class="${p===s.part?'on':''}" data-act="sp" data-v="${p}">${p}${s.sel.some(x=>x.part===p)?' •':''}</button>`).join('')}</div>
+  const lr=!s.parts&&lastPartRoutine(s.part);
+  return `${parts.length>1?`<div class="seg">${parts.map(p=>`<button class="${p===s.part?'on':''}" data-act="sp" data-v="${p}">${p}${s.sel.some(x=>x.part===p)?' •':''}</button>`).join('')}</div>`:''}
    ${lr?`<div class="lastr"><div class="t"><b>지난번 ${s.part} 루틴</b> · ${md(lr.date)}<br>${lr.names.map(esc).join(' · ')}</div><button class="link" data-act="load-part" style="font-weight:600;white-space:nowrap">불러오기</button></div>`:''}
    <div class="chips">${list.map(n=>already.has(n)?`<button class="chip" disabled>${esc(n)}</button>`:
       `<button class="chip ${has(n)?'on':''}" data-act="sn" data-v="${esc(n)}">${esc(n)}${mine.includes(n)?'<small>★</small>':''}</button>`).join('')}</div>
    <div class="row"><input id="exName" placeholder="목록에 없는 운동 직접 입력"><button class="link" style="padding:0 6px;white-space:nowrap" data-act="save-ex">저장</button></div>`;
 }
 function startHTML(){
-  if(!startPick||startPick.date!==curDate)startPick={date:curDate,part:localStorage.getItem(KEY+'-part')||'가슴',sel:[]};
-  let h='';
-  const pk=db.settings.askPrev!==false&&!skipPrev[curDate]&&prevRoutineDay();
-  if(pk){
-    const st=dayStats(pk),names=day(pk).workouts.filter(w=>exStats(w).sets).map(w=>esc(w.name));
-    h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start">
-      <div><div class="ttl">직전 루틴 불러오기</div><div class="sub">${md(pk)} · ${daysBetween(pk,curDate)}일 전 · ${[...st.parts].join('·')} ${st.ex}종목</div></div>
-      <button class="close-x" data-act="prev-skip" aria-label="닫기">✕</button></div>
-     <div class="sub" style="margin:8px 0 14px;line-height:1.6">${names.join(' · ')}</div>
-     <button class="btn" data-act="redo" data-v="${pk}" data-to="${curDate}">그대로 불러오기</button></div>`;
+  if(!startPick||startPick.date!==curDate)startPick={date:curDate,parts:[],step:1,sel:[]};
+  const P=startPick,back=`<button class="link" data-act="st-back" style="display:block;margin:16px auto 0">부위 다시 고르기</button>`;
+  // 1) 부위 선택
+  if(P.step===1){
+    const lastOf=p=>{const r=lastPartRoutine(p);return r?`${daysBetween(r.date,curDate)}일 전`:'기록 없음'};
+    return `<div class="card"><div class="ttl">${curDate===today()?'오늘':'이 날'} 어떤 부위를 운동할까요?</div>
+     <div class="sub">여러 부위를 고를 수 있어요</div>
+     <div class="pgrid">${PARTS.map(p=>`<button class="pbtn ${P.parts.includes(p)?'on':''}" style="--c:var(--c-${p})" data-act="tp" data-v="${p}"><i class="dot"></i><b>${p}</b><small>${lastOf(p)}</small></button>`).join('')}</div>
+     <button class="btn" data-act="st-next" ${P.parts.length?'':'disabled'}>다음</button></div>`;
   }
-  const n=startPick.sel.length;
-  h+=`<div class="card"><div class="ttl" style="margin-bottom:12px">운동 고르기</div>${pickerHTML(startPick)}
-    <button class="btn" data-act="start-ex" style="margin-top:16px" ${n?'':'disabled'}>${n?`${n}개 운동 시작`:'운동을 선택하세요'}</button></div>`;
-  return h;
+  // 2) 지난번 루틴 물어보기
+  if(P.step===2){
+    const rs=P.parts.map(p=>({p,r:lastPartRoutine(p)})).filter(x=>x.r);
+    return `<div class="card"><div class="ttl">지난번 루틴으로 할까요?</div>
+     <div class="rl" style="margin:6px 0 16px">${rs.map(({p,r})=>`<div class="r">${pdot(p)}<div class="t">${p} · ${md(r.date)} <span class="sub">(${daysBetween(r.date,curDate)}일 전)</span><small>${r.names.map(esc).join(' · ')}</small></div></div>`).join('')}</div>
+     <div class="row"><button class="btn soft" data-act="st-manual" style="flex:1">직접 고르기</button><button class="btn" data-act="st-load" style="flex:1">불러오기</button></div>
+     ${back}</div>`;
+  }
+  // 3) 운동 직접 고르기
+  const n=P.sel.length;
+  return `<div class="card"><div class="ttl" style="margin-bottom:12px">운동 고르기 <span class="sub">${P.parts.join('·')}</span></div>${pickerHTML(P)}
+    <button class="btn" data-act="start-ex" style="margin-top:16px" ${n?'':'disabled'}>${n?`${n}개 운동 시작`:'운동을 선택하세요'}</button>${back}</div>`;
 }
 const curPick=()=>sheetState?.type==='ex'?sheetState:startPick;
 const rePick=()=>sheetState?.type==='ex'?renderSheet():render();
@@ -777,7 +783,7 @@ function statsHTML(){
   const th=db.settings.theme||'auto';
   h+=`<div class="label">일반</div><div class="card" style="padding:4px 16px">
    <div class="set-row"><span>화면 모드</span><div class="seg">${[['auto','자동'],['light','낮'],['dark','밤']].map(([v,l])=>`<button class="${th===v?'on':''}" data-act="theme" data-v="${v}">${l}</button>`).join('')}</div></div>
-   <div class="set-row"><span>시작할 때 직전 루틴 묻기</span><button class="sw ${db.settings.askPrev!==false?'on':''}" data-act="askprev" aria-label="직전 루틴 묻기"></button></div>
+   <div class="set-row"><span>부위 고른 뒤 지난 루틴 묻기</span><button class="sw ${db.settings.askPrev!==false?'on':''}" data-act="askprev" aria-label="직전 루틴 묻기"></button></div>
    <div class="set-row"><span>목표 칼로리</span><input id="goal" inputmode="numeric" value="${+db.settings.kcalGoal||2200}"></div>
    ${installPrompt&&!isStandalone()?`<div class="set-row"><button class="link" data-act="install">홈 화면에 앱 설치</button></div>`:''}</div>`;
   return h;
@@ -838,7 +844,7 @@ document.addEventListener('click',e=>{
     case'reset-day':{
       const n=d.workouts.reduce((a,w)=>a+exStats(w).sets,0);
       if(!confirm(n?`오늘 운동 ${d.workouts.length}종목과 완료한 세트 ${n}개가 모두 지워져요.\n초기화할까요?`:'오늘 운동을 모두 지우고 부위 선택부터 다시 할까요?'))return;
-      d.workouts=[];delete d.session;delete d.routine;startParts.clear();save();render();scrollTo(0,0);break}
+      d.workouts=[];delete d.session;delete d.routine;startPick=null;save();render();scrollTo(0,0);break}
     case'redo':{   // 달력에서 고른 날의 루틴을 오늘 다시 하기 (세트는 가장 최근 기록으로 채움)
       const src=day(v),t=b.dataset.to||today(),td=day(t,true);
       const list=src.workouts.filter(w=>exStats(w).sets&&!td.workouts.some(x=>x.name===w.name));
@@ -848,7 +854,14 @@ document.addEventListener('click',e=>{
       if(src.routine&&!td.routine)td.routine={parts:src.routine.parts,at:Date.now(),from:v};
       tab='workout';localStorage.setItem(KEY+'-tab',tab);save();render();scrollTo(0,0);break}
     case'cal-sum':openSheet({type:'sum',date:v});break;
-    case'prev-skip':skipPrev[curDate]=true;render();break;
+    case'tp':{const P=startPick,i=P.parts.indexOf(v);i>=0?P.parts.splice(i,1):P.parts.push(v);P.parts.sort((a,b)=>PARTS.indexOf(a)-PARTS.indexOf(b));render();break}
+    case'st-next':{const P=startPick;if(!P.parts.length)return;P.part=P.parts[0];
+      P.step=db.settings.askPrev!==false&&P.parts.some(p=>lastPartRoutine(p))?2:3;render();break}
+    case'st-manual':startPick.step=3;render();break;
+    case'st-back':Object.assign(startPick,{step:1,sel:[]});render();break;
+    case'st-load':{const P=startPick,have=new Set(d.workouts.map(w=>w.name));
+      for(const p of P.parts){const r=lastPartRoutine(p);if(r)for(const n of r.names)if(!have.has(n)){have.add(n);d.workouts.push(newExercise(p,n))}}
+      d.routine={parts:[...P.parts],at:Date.now()};startPick=null;save();render();scrollTo(0,0);break}
     case'askprev':db.settings.askPrev=db.settings.askPrev===false;save();render();break;
     case'show-sum':openSheet({type:'sum',date:curDate});break;
     case'resume':delete d.session.end;save();closeSheet();render();break;
