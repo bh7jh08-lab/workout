@@ -176,6 +176,15 @@ textarea.memo{margin-top:12px;resize:none;overflow:hidden;font-size:15px;padding
 
 /* 요약 */
 .hero{text-align:center;padding:10px 0 4px}
+.done-card{text-align:center;padding:26px 18px 18px}
+.done-card .dc-ic{width:56px;height:56px;border-radius:28px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.done-card .dc-ic .ic{width:30px;height:30px;stroke-width:2.6}
+.done-card h2{font-size:24px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
+.done-card .tiles{margin-top:18px}
+.dc-list{margin-top:16px;border-top:.5px solid var(--sep);text-align:left}
+.dc-r{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:.5px solid var(--sep);font-size:15px}
+.dc-r .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-r .v{color:var(--sub);font-size:13px;white-space:nowrap}
 .hero .big{width:64px;height:64px;border-radius:32px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
 .hero .big .ic{width:34px;height:34px;stroke-width:2.6}
 .hero h2{font-size:24px;font-weight:700;margin:0 0 4px}
@@ -254,9 +263,12 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 .set-row .seg{width:190px;margin:0}
 .set-row input{width:110px;text-align:right}
 /* 회복 탭 */
-.body-wrap{position:relative;display:flex;justify-content:center;gap:6px;margin:14px -4px 0;padding:22px 0 14px;border-radius:18px;overflow:hidden;
-  background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--text) 5%,transparent),transparent 70%),color-mix(in srgb,var(--text) 2.5%,transparent)}
-.body-wrap::after{content:"";position:absolute;left:50%;top:22px;bottom:34px;width:.5px;background:linear-gradient(transparent,var(--sep),transparent)}
+.body-wrap{position:relative;display:flex;justify-content:center;gap:6px;margin:14px -4px 0;padding:22px 0 14px;border-radius:18px;overflow:hidden;background:var(--fill2)}
+.b3d-wrap{position:relative;margin:14px -4px 0;border-radius:18px;overflow:hidden;background:#0e0e10}
+.b3d{height:430px}
+.b3d-ctl{position:absolute;top:10px;right:10px;display:flex;gap:4px;padding:3px;border-radius:10px;background:rgba(255,255,255,.08)}
+.b3d-ctl button{color:rgba(255,255,255,.75);font-size:12px;font-weight:600;padding:5px 11px;border-radius:7px}
+.b3d-ctl button:active{background:rgba(255,255,255,.14)}
 .body-wrap figure{margin:0;text-align:center;flex:1;max-width:150px}
 .body-wrap figcaption{font-size:10.5px;font-weight:600;letter-spacing:.16em;color:var(--ter);margin-top:10px}
 .body-svg{width:100%;max-width:136px;height:auto;display:block;margin:0 auto;overflow:visible;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -281,8 +293,8 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 #mtip .mt-bar{height:4px;border-radius:2px;background:var(--fill);margin:8px 0 6px;overflow:hidden}
 #mtip .mt-bar i{display:block;height:100%;border-radius:2px}
 #mtip .mt-s{font-size:12px;color:var(--sub)}
-.rlegend{display:flex;align-items:center;gap:10px;margin:14px 2px 0;font-size:11.5px;color:var(--sub)}
-.rlegend .bar{flex:1;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--red),var(--orange) 40%,var(--yellow) 75%,color-mix(in srgb,var(--text) 10%,transparent))}
+.rlegend{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin:12px 0 0;font-size:11.5px;color:var(--sub)}
+.rlegend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
 .today-hit{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .rrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:.5px solid var(--sep)}
 .rrow:first-child{border-top:0;padding-top:2px}.rrow:last-child{padding-bottom:2px}
@@ -526,6 +538,7 @@ function render(){
   const m=document.getElementById('main');
   m.innerHTML=tab==='workout'?'<h1 class="pg">운동</h1>'+workoutHTML():tab==='food'?foodHTML():tab==='cal'?calHTML():tab==='recovery'?recoveryHTML():statsHTML();
   m.querySelectorAll?.('textarea.memo').forEach(t=>{if(t.value)t.style.height=t.scrollHeight+'px'});
+  if(tab==='recovery')mountBody3D();
 }
 
 // ===== 운동 탭 =====
@@ -534,8 +547,7 @@ function summaryHTML(){
   const s=(l,v,pvv,u)=>`<div class="tile"><div class="l">${l}</div><div class="v">${fmt(v)}${u?`<small>${u}</small>`:''}</div>${ps?diff(v,pvv,u):'<span class="d same">&nbsp;</span>'}</div>`;
   return `<div class="row" style="justify-content:space-between"><div class="ttl" style="margin:0">${curDate===today()?'오늘의 운동':'운동'}</div><div>${[...st.parts].map(pill).join('')}</div></div>
    <div class="tiles">${s('세트',st.sets,ps?.sets,'')}${s('횟수',st.reps,ps?.reps,'회')}${s('볼륨',st.vol,ps?.vol,'kg')}</div>
-   <div class="sub" style="margin-top:10px">${pv?`${pv.label} ${md(pv.date)} (${[...ps.parts].join('·')}) 대비`:'비교할 이전 운동이 없어요'}</div>
-   ${ses?.end?`<div class="donebar"><span class="chk">${IC.check}</span><span style="flex:1;font-size:15px">운동 완료${ses.start?` · ${Math.max(1,Math.round((ses.end-ses.start)/6e4))}분`:''}</span><button class="link" data-act="show-sum">요약 보기</button></div>`:''}`;
+   <div class="sub" style="margin-top:10px">${pv?`${pv.label} ${md(pv.date)} (${[...ps.parts].join('·')}) 대비`:'비교할 이전 운동이 없어요'}</div>`;
 }
 function guideHTML(w){
   const p=prevExercise(w.name,curDate);
@@ -604,6 +616,7 @@ function addPicked(P){
 function workoutHTML(){
   const d=day(curDate);
   if(!d.workouts.length)return startHTML();
+  if(d.session?.end)return doneHTML();
   let h=`<div class="card" id="sum">${summaryHTML()}</div>`;
   for(const w of d.workouts){
     h+=`<div class="card"><div class="ex-head"><span class="ptag" style="--c:var(--c-${w.part})">${w.part}</span><button class="nm" data-act="rename" data-wid="${w.id}">${esc(w.name)}</button></div>
@@ -628,10 +641,25 @@ function workoutHTML(){
      <div class="cmp" id="cmp-${w.id}">${cmpHTML(w)}</div></div>`;
   }
   h+=`<button class="btn plain" data-act="open-ex" style="margin-bottom:12px">운동 추가</button>`;
-  if(!d.session?.end)h+=`<button class="btn end" data-act="finish">운동 종료</button>`;
-  else h+=`<button class="btn soft" data-act="show-sum">오늘 운동 요약 보기</button>`;
+  h+=`<button class="btn end" data-act="finish">운동 종료</button>`;
   h+=`<button class="link" data-act="reset-day" style="display:block;margin:18px auto 0;color:var(--red)">초기화하고 다시 고르기</button>`;
   return h;
+}
+// 운동을 끝낸 날: 편집 화면 대신 깔끔한 종료 카드만
+function doneHTML(){
+  const d=day(curDate),st=dayStats(curDate),ses=d.session;
+  const mins=ses.start?Math.max(1,Math.round((ses.end-ses.start)/6e4)):null;
+  const tile=(l,v,u)=>`<div class="tile"><div class="l">${l}</div><div class="v">${fmt(v)}${u?`<small>${u}</small>`:''}</div></div>`;
+  return `<div class="card done-card">
+    <div class="dc-ic">${IC.check}</div>
+    <h2>운동 종료</h2>
+    <div class="sub">${ses.start?`${hm(ses.start)} – ${hm(ses.end)}`:''}${mins?` · ${mins}분`:''}</div>
+    <div class="tiles">${tile('세트',st.sets,'')}${tile('횟수',st.reps,'회')}${tile('볼륨',st.vol,'kg')}</div>
+    <div class="dc-list">${d.workouts.filter(w=>exStats(w).sets).map(w=>{const a=exStats(w);
+      return `<div class="dc-r"><span class="ptag" style="--c:var(--c-${w.part})">${w.part}</span><span class="n">${esc(w.name)}</span><span class="v">${a.sets}세트${a.max?` · ${fmt(a.max)}kg`:''}</span></div>`}).join('')}</div>
+    <button class="btn soft" data-act="show-sum" style="margin-top:16px">요약 보기</button>
+  </div>
+  <button class="link" data-act="resume" style="display:block;margin:16px auto 0;color:var(--sub);font-size:14px">운동 이어하기</button>`;
 }
 function renameExercise(w){
   const n=(prompt('운동 이름 수정',w.name)||'').trim();
@@ -924,7 +952,7 @@ function bodySVG(back,R,hit){
     body+=`<g class="m ${lv?'on':''}" data-p="${p}">${mus(M[p],`url(#${id}-${lv?'g'+lv:'n'})`,p)}</g>`;
   }
   const st=(o,c)=>`<stop offset="${o}" style="stop-color:${c}"/>`;
-  const rg=(gid,a,b,c)=>`<radialGradient id="${gid}" cx=".36" cy=".3" r=".85">${st(0,a)}${st(.55,b)}${st(1,c)}</radialGradient>`;
+  const rg=(gid,a,b)=>`<linearGradient id="${gid}">${st(0,b)}</linearGradient>`;  // 단색
   const defs=rg(`${id}-n`,'color-mix(in srgb,var(--text) 4%,var(--card))','color-mix(in srgb,var(--text) 9%,var(--card))','color-mix(in srgb,var(--text) 17%,var(--card))')
     +[1,2,3].map(l=>rg(`${id}-g${l}`,`color-mix(in srgb,${LVC[l]} 55%,#fff)`,LVC[l],`color-mix(in srgb,${LVC[l]} 72%,#000)`)).join('')
     +[...angles].map(a=>`<pattern id="${fibId(id,a)}" width="1.3" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(${a})"><path d="M.65 0V4" style="stroke:var(--card);stroke-width:.28;stroke-opacity:.55"/></pattern>`).join('');
@@ -936,21 +964,33 @@ function bodySVG(back,R,hit){
 }
 // 근육 꾹 누르기 → 데미지(피로) % 표시
 let lpT=null,lpPos=null,lpG=null,tipT=null;
-function showMuscleTip(g,nm,x,y){
-  const p=g.dataset.p,r=recovery(p),dmg=r?100-r.pct:0,c=r&&r.pct<100?recColor(r):'var(--green)';
+function showMuscleTip(p,nm,x,y,g){
+  const r=recovery(p),dmg=r?100-r.pct:0,c=r&&r.pct<100?recColor(r):'var(--green)';
   let el=document.getElementById('mtip');if(!el){el=document.createElement('div');el.id='mtip';document.body.appendChild(el)}
   el.innerHTML=`<div class="mt-h"><i class="dot" style="--c:var(--c-${p})"></i>${p}</div>${nm?`<div class="mt-n">${nm}</div>`:''}
     <div class="mt-v" style="color:${dmg?c:'var(--text)'}">${dmg}<small>%</small><span>데미지</span></div>
     <div class="mt-bar"><i style="width:${dmg}%;background:${c}"></i></div>
     <div class="mt-s">${!r?'아직 기록이 없어요':r.pct>=100?'회복 완료 · 운동해도 좋아요':`회복 ${r.pct}% · ${leftText(r.left)} 남음`}</div>`;
   const w=170;el.style.left=Math.min(innerWidth-w/2-8,Math.max(w/2+8,x))+'px';el.style.top=Math.max(150,y-18)+'px';
-  clearTimeout(tipT);el.classList.add('show');g.classList.add('press');lpG=g;navigator.vibrate?.(8);
+  clearTimeout(tipT);el.classList.add('show');if(g){g.classList.add('press');lpG=g;navigator.vibrate?.(8)}
 }
 function hideMuscleTip(delay){clearTimeout(tipT);tipT=setTimeout(()=>{document.getElementById('mtip')?.classList.remove('show');lpG?.classList.remove('press');lpG=null},delay)}
+// 3D 인형 (불러오기 실패하거나 WebGL이 안 되면 평면 그림으로 대신 표시)
+let B3=null,B3load=null;
+function mountBody3D(){
+  const el=document.getElementById('b3d');if(!el)return;
+  const lv={};PARTS.forEach(p=>lv[p]=recLv(recovery(p)));
+  if(B3){B3.mount(el);B3.setLevels(lv);return}
+  (B3load||=import('./body3d.js').then(m=>m.createBody3D({onPress:(p,nm,x,y)=>showMuscleTip(p,nm,x,y),onRelease:()=>hideMuscleTip(1600)})))
+    .then(b=>{if(!b)throw 0;B3=b;mountBody3D()})
+    .catch(()=>{const w=document.getElementById('b3d')?.closest('.b3d-wrap');if(!w)return;
+      const R={};PARTS.forEach(p=>R[p]=recovery(p));const hit=new Set(PARTS.filter(p=>R[p]?.date===today()));
+      w.outerHTML=`<div class="body-wrap"><figure>${bodySVG(false,R,hit)}<figcaption>FRONT</figcaption></figure><figure>${bodySVG(true,R,hit)}<figcaption>BACK</figcaption></figure></div>`});
+}
 document.addEventListener('pointerdown',e=>{
   const g=e.target.closest?.('.body-svg .m');if(!g)return;
   const nm=e.target.dataset?.n||'',x=e.clientX,y=e.clientY;lpPos=[x,y];clearTimeout(lpT);
-  lpT=setTimeout(()=>{lpT=null;showMuscleTip(g,nm,x,y)},380);
+  lpT=setTimeout(()=>{lpT=null;showMuscleTip(g.dataset.p,nm,x,y,g)},380);
 });
 document.addEventListener('pointermove',e=>{if(lpT&&lpPos&&Math.hypot(e.clientX-lpPos[0],e.clientY-lpPos[1])>10){clearTimeout(lpT);lpT=null}});
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{clearTimeout(lpT);lpT=null;if(lpG)hideMuscleTip(1600)}));
@@ -967,8 +1007,10 @@ function recoveryHTML(){
   h+=`<div class="card"><div class="ttl" style="margin:0">${hit.size?'오늘 자극한 부위':'오늘은 아직 운동 기록이 없어요'}</div>`;
   h+=hit.size?`<div class="today-hit">${[...hit].map(p=>`<span class="pill"><i class="dot" style="--c:var(--c-${p})"></i>${p} ${R[p].sets}세트</span>`).join('')}</div>`
     :`<div class="sub" style="margin-top:4px">운동을 기록하면 자극한 부위와 회복 상태가 여기에 표시돼요</div>`;
-  h+=`<div class="body-wrap"><figure>${bodySVG(false,R,hit)}<figcaption>FRONT</figcaption></figure><figure>${bodySVG(true,R,hit)}<figcaption>BACK</figcaption></figure></div>
-    <div class="sub" style="text-align:center;font-size:11.5px;margin-top:10px">근육을 꾹 누르면 데미지를 볼 수 있어요</div><div class="rlegend"><span>회복 필요</span><span class="bar"></span><span>회복 완료</span></div></div>`;
+  h+=`<div class="b3d-wrap"><div id="b3d" class="b3d"></div>
+      <div class="b3d-ctl"><button data-act="b3d-view" data-v="0">앞</button><button data-act="b3d-view" data-v="180">뒤</button></div></div>
+    <div class="sub" style="text-align:center;font-size:11.5px;margin-top:10px">좌우로 밀어 돌리고 · 근육을 꾹 누르면 데미지가 보여요</div>
+    <div class="rlegend"><span><i style="background:#d8473b"></i>회복 필요</span><span><i style="background:#ec8a2c"></i>회복 중</span><span><i style="background:#e2bd3a"></i>거의 회복</span><span><i style="background:#c4c4c9"></i>회복 완료</span></div></div>`;
   h+=`<div class="label">부위별 회복</div><div class="card">`;
   for(const p of PARTS){const r=R[p];
     const left=!r?'아직 이 부위 기록이 없어요':r.pct>=100?`${daysBetween(r.date,t)===0?'오늘':daysBetween(r.date,t)+'일 전'} 운동 · 지금 운동해도 좋아요`:`${leftText(r.left)} 남음 · ${readyText(r.ready)} 회복`;
@@ -1039,8 +1081,7 @@ function renderSheet(){
   if(s.type==='sum'){
     el.innerHTML=`<div class="grab"></div>${sessionHTML(s.date)}
      ${needBackup()?`<p class="foot" style="text-align:center">${backupStatus()} · <button class="link" style="font-size:13px" data-act="export">백업하기</button></p>`:''}
-     <button class="btn" data-act="close" style="margin-top:8px">확인</button>
-     ${s.date===curDate&&day(s.date).session?.end?`<button class="link" data-act="resume" style="display:block;margin:14px auto 0">운동 이어하기</button>`:''}`;
+     <button class="btn" data-act="close" style="margin-top:8px">확인</button>`;
   }else if(s.type==='ex'){
     el.innerHTML=`<div class="grab"></div><div class="sh-head"><button class="link" data-act="close">취소</button><b>운동 추가</b><button class="link" data-act="add-ex" style="font-weight:600;${s.sel.length?'':'opacity:.3'}">추가${s.sel.length?` ${s.sel.length}`:''}</button></div>${pickerHTML(s)}`;
   }else if(s.type==='food'){
@@ -1056,7 +1097,7 @@ const defaultMeal=()=>{const h=new Date().getHours();return h<10?'아침':h<15?'
 // ---------- 이벤트 ----------
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');
-  if(tb){tab=tb.dataset.tab;localStorage.setItem(KEY+'-tab',tab);if(tab==='cal'){calSel=curDate;calMonth=curDate.slice(0,8)+'01'}render();scrollTo(0,0);return}
+  if(tb){hideMuscleTip(0);tab=tb.dataset.tab;localStorage.setItem(KEY+'-tab',tab);if(tab==='cal'){calSel=curDate;calMonth=curDate.slice(0,8)+'01'}render();scrollTo(0,0);return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,v=b.dataset.v,d=day(curDate,true);
   const w=b.dataset.wid&&d.workouts.find(x=>x.id===b.dataset.wid);
@@ -1106,7 +1147,8 @@ document.addEventListener('click',e=>{
       d.routine={parts:[...P.parts],at:Date.now()};startPick=null;save();render();scrollTo(0,0);break}
     case'askprev':db.settings.askPrev=db.settings.askPrev===false;save();render();break;
     case'show-sum':openSheet({type:'sum',date:curDate});break;
-    case'resume':delete d.session.end;save();closeSheet();render();break;
+    case'b3d-view':B3?.setView(+v);break;
+    case'resume':if(d.session)delete d.session.end;save();closeSheet();render();break;
     case'open-ex':openSheet({type:'ex',part:localStorage.getItem(KEY+'-part')||'가슴',sel:[]});break;
     case'sp':{const P=curPick();P.part=v;localStorage.setItem(KEY+'-part',v);rePick();break}
     case'sn':{const P=curPick(),i=P.sel.findIndex(x=>x.part===P.part&&x.name===v);i>=0?P.sel.splice(i,1):P.sel.push({part:P.part,name:v});rePick();break}
