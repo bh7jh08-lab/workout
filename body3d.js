@@ -68,7 +68,7 @@ const PIECES = [
 ];
 
 // 회복 단계별 단색 (그라데이션 없음)
-const COLORS = { core: 0xb3b3b8, muscle: 0xc8c8cd, 1: 0xd8473b, 2: 0xec8a2c, 3: 0xe2bd3a };
+const COLORS = { core: 0x8e8e93, muscle: 0xb4b4b9, 1: 0xd8473b, 2: 0xec8a2c, 3: 0xe2bd3a };
 
 // 조각들을 하나의 매끈한 피부로 합치기 (부드러운 합집합 + surface nets)
 const K = .0065, STEP = .0072;
@@ -126,7 +126,7 @@ function buildSkin() {
     if (s0 !== (at(i, j, k + 1) > 0)) quad(cell[ci(i - 1, j - 1, k)], cell[ci(i, j - 1, k)], cell[ci(i, j, k)], cell[ci(i - 1, j, k)], !s0);
   }
   // 각 점이 어느 근육에 속하는지 (가장 가까운 조각)
-  const nv = pos.length / 3, owner = new Uint16Array(nv), near = new Uint16Array(nv * 3), wt = new Float32Array(nv * 3);
+  const nv = pos.length / 3, owner = new Uint16Array(nv), near = new Uint16Array(nv * 3), wt = new Float32Array(nv * 3), crease = new Float32Array(nv);
   for (let n = 0; n < nv; n++) {
     const x = pos[n * 3], y = pos[n * 3 + 1], z = pos[n * 3 + 2], top = [];
     items.forEach((it, q) => {
@@ -135,6 +135,7 @@ function buildSkin() {
     });
     top.sort((a, b) => a[0] - b[0]);
     owner[n] = top[0]?.[1] || 0;
+    crease[n] = top[1] ? Math.exp(-(top[1][0] - top[0][0]) / .0045) : 0;
     let sum = 0;
     for (let t = 0; t < 3; t++) { const e = top[t] || top[0]; const w = Math.exp(-(e[0] - top[0][0]) / .0012); near[n * 3 + t] = e[1]; wt[n * 3 + t] = w; sum += w; }
     for (let t = 0; t < 3; t++) wt[n * 3 + t] /= sum;
@@ -143,8 +144,18 @@ function buildSkin() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx); g.computeVertexNormals();
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
-  return { g, owner, near, wt, items };
+  return { g, owner, near, wt, crease, items };
 }
+
+// 라벨: [표시 이름, 근육 이름, 좌우(1/-1), 바깥 방향]
+const LABELS = [
+  ['가슴', '윗가슴', -1, [0, 0, 1]], ['어깨', '전면 삼각근', 1, [.5, 0, 1]], ['이두', '이두근', -1, [0, 0, 1]],
+  ['전완', '전완 굴곡근', 1, [.3, 0, 1]], ['대퇴사두', '대퇴직근', 1, [0, 0, 1]], ['정강이', '전경골근', -1, [0, 0, 1]],
+  ['승모근', '승모근 중·하부', 1, [0, 0, -1]], ['광배근', '광배근', -1, [-.3, 0, -1]], ['삼두', '삼두근 장두', 1, [0, 0, -1]],
+  ['허리', '척추기립근', -1, [0, 0, -1]], ['둔근', '대둔근', 1, [0, 0, -1]], ['햄스트링', '대퇴이두근', -1, [0, 0, -1]],
+  ['종아리', '비복근 외측', 1, [0, 0, -1]], ['후면 어깨', '후면 삼각근', -1, [-.4, 0, -1]],
+];
+const LVHEX = { 1: '#e2574b', 2: '#f0973c', 3: '#e8c547' };
 
 export function createBody3D({ onPress, onRelease } = {}) {
   let renderer;
@@ -155,6 +166,11 @@ export function createBody3D({ onPress, onRelease } = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const canvas = renderer.domElement;
+  const stage = document.createElement('div');
+  stage.style.cssText = 'position:relative;width:100%;height:100%';
+  const over = document.createElement('div');
+  over.className = 'b3d-over';
+  stage.append(canvas, over);
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none';
 
   const scene = new THREE.Scene();
@@ -163,13 +179,14 @@ export function createBody3D({ onPress, onRelease } = {}) {
   camera.lookAt(0, .9, 0);
 
   // 스튜디오 조명: 주광 + 보조광 + 뒤쪽 윤곽광
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2a30, .55));
-  const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(1.6, 2.6, 3.2); scene.add(key);
-  const fill = new THREE.DirectionalLight(0xdde3ff, .7); fill.position.set(-3, 1.2, 1.5); scene.add(fill);
-  const rim = new THREE.DirectionalLight(0xffffff, 1.6); rim.position.set(-.5, 2.2, -3.5); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x18181b, .4));
+  const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(1.2, 3.2, 3); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffffff, .45); fill.position.set(-3, .8, 2); scene.add(fill);
+  const rimL = new THREE.DirectionalLight(0xffffff, 1.5); rimL.position.set(-3, 1.6, -2.5); scene.add(rimL);
+  const rimR = new THREE.DirectionalLight(0xffffff, 1.5); rimR.position.set(3, 1.6, -2.5); scene.add(rimR);
 
-  const { g: skinGeo, owner, near, wt, items } = buildSkin();
-  const skin = new THREE.Mesh(skinGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: 0 }));
+  const { g: skinGeo, owner, near, wt, crease, items } = buildSkin();
+  const skin = new THREE.Mesh(skinGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .04 }));
   const body = new THREE.Group(); body.add(skin); scene.add(body);
   const col = skinGeo.getAttribute('color'), C = {};
   for (const key in COLORS) C[key] = new THREE.Color(COLORS[key]);
@@ -184,18 +201,65 @@ export function createBody3D({ onPress, onRelease } = {}) {
     for (let n = 0; n < owner.length; n++) {
       let r = 0, g = 0, b = 0;
       for (let t = 0; t < 3; t++) { const c = pc[near[n * 3 + t]], w = wt[n * 3 + t]; r += c.r * w; g += c.g * w; b += c.b * w; }
-      col.setXYZ(n, r, g, b);
+      const k = 1 - .5 * crease[n]; col.setXYZ(n, r * k, g * k, b * k);
     }
     col.needsUpdate = true;
   }
   paint();
+  const anchors = LABELS.map(([label, name, side, dir]) => {
+    const it = items.find(it => it.name === name && Math.sign(it.c[0]) === side) || items.find(it => it.name === name);
+    const d = new THREE.Vector3(...dir).normalize();
+    const p = new THREE.Vector3(...it.c).add(new THREE.Vector3(d.x * it.s[0], d.y * it.s[1], d.z * it.s[2]).multiplyScalar(.9));
+    const el = document.createElement('div'); el.className = 'b3d-lb';
+    const dot = document.createElement('i'); dot.className = 'b3d-dot';
+    over.append(el, dot);
+    return { label, part: it.part, p, d, el, dot };
+  });
+  const lineSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lineSvg.setAttribute('class', 'b3d-lines'); over.prepend(lineSvg);
+  let dmg = {};
+  const tmp = new THREE.Vector3(), tn = new THREE.Vector3(), camDir = new THREE.Vector3();
+  function placeLabels() {
+    const w = stage.clientWidth, h = stage.clientHeight; if (!w) return;
+    const sides = { L: [], R: [] };
+    for (const a of anchors) {
+      tmp.copy(a.p).applyAxisAngle(THREE.Object3D.DEFAULT_UP, angle);
+      tn.copy(a.d).applyAxisAngle(THREE.Object3D.DEFAULT_UP, angle);
+      camDir.copy(camera.position).sub(tmp).normalize();
+      const face = tn.dot(camDir);
+      tmp.project(camera);
+      a.x = (tmp.x + 1) / 2 * w; a.y = (1 - tmp.y) / 2 * h; a.vis = face > .35;
+      a.el.style.opacity = a.dot.style.opacity = a.vis ? Math.min(1, (face - .35) / .25) : 0;
+      if (a.vis) (a.x < w / 2 ? sides.L : sides.R).push(a);
+    }
+    let lines = '';
+    for (const k of ['L', 'R']) {
+      const arr = sides[k].sort((a, b) => a.y - b.y); let last = -1e9;
+      for (const a of arr) {
+        const ly = Math.max(a.y, last + 30); last = ly;
+        const lx = k === 'L' ? 14 : w - 14;
+        a.el.style.transform = `translate(${k === 'L' ? lx + 'px' : `calc(${lx}px - 100%)`}, ${ly - 11}px)`;
+        a.el.style.left = '0'; a.el.style.top = '0';
+        a.dot.style.transform = `translate(${a.x - 5}px, ${a.y - 5}px)`;
+        const ex = k === 'L' ? lx + a.el.offsetWidth : lx - a.el.offsetWidth;
+        lines += `<path d="M${a.x} ${a.y} L${(a.x + ex) / 2} ${ly} L${ex} ${ly}" style="opacity:${a.el.style.opacity}"/>`;
+      }
+    }
+    lineSvg.innerHTML = lines;
+  }
+  function labelText() {
+    for (const a of anchors) {
+      const l = levels[a.part], v = dmg[a.part] || 0;
+      a.el.innerHTML = `${a.label}<b style="color:${l ? LVHEX[l] : 'rgba(255,255,255,.55)'}">${v}%</b>`;
+      a.dot.style.background = l ? LVHEX[l] : 'rgba(255,255,255,.85)';
+    }
+  }
   // 바닥 그림자
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(.32, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28 }));
   shadow.rotation.x = -Math.PI / 2; shadow.scale.set(1, .55, 1); shadow.position.y = .002;
   scene.add(shadow);
 
   let angle = -.5, vel = 0, target = null, raf = 0, holder = null;
-  const draw = () => { body.rotation.y = angle; renderer.render(scene, camera); };
+  const draw = () => { body.rotation.y = angle; renderer.render(scene, camera); placeLabels(); };
   const loop = () => {
     raf = 0;
     if (target != null) {
@@ -256,11 +320,12 @@ export function createBody3D({ onPress, onRelease } = {}) {
 
   return {
     mount(el) {
-      if (canvas.parentNode !== el) el.appendChild(canvas);
+      if (stage.parentNode !== el) el.appendChild(stage);
       const first = !holder; holder = el; resize();
       if (first) { target = 0; kick(); }   // 처음 열 때 살짝 돌아오며 등장
     },
-    setLevels(lv) { levels = lv; paint(); draw(); },
+    setLevels(lv, d = {}) { levels = lv; dmg = d; paint(); labelText(); draw(); },
+    rotate() { const base = Math.round(((target ?? angle)) / Math.PI) * Math.PI; target = base + Math.PI; kick(); },
     setView(deg) { target = deg * Math.PI / 180; kick(); },
   };
 }
