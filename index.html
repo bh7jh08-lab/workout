@@ -266,9 +266,13 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 .set-row .seg{width:190px;margin:0}
 .set-row input{width:110px;text-align:right}
 /* 회복 탭 */
-.body-wrap{position:relative;display:flex;justify-content:center;gap:6px;margin:14px -4px 0;padding:22px 0 14px;border-radius:18px;overflow:hidden;background:var(--fill2)}
 .b3d-wrap{position:relative;margin:10px 0 0}
-.b3d{height:430px}
+.b3d{height:440px}
+.bv{position:relative;height:100%;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.bv-v{position:absolute;inset:0}
+.bv-v img,.bv-m{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.bv-m{-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;mix-blend-mode:hard-light;opacity:.88}
+.bv-m ellipse.hl{filter:brightness(1.25)}
 .b3d-rot{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:var(--blue);color:#fff;font-size:14px;font-weight:600}
 .b3d-rot .ic{width:17px;height:17px;stroke-width:2.2}
 .b3d-over{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .15s}
@@ -280,30 +284,6 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 .b3d-lb b{font-weight:700}
 .b3d-lb small{flex-basis:100%;font-size:10.5px;font-weight:500;color:var(--sub)}
 .b3d-dot{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2.5px var(--card),0 0 0 3.5px var(--sep);transition:opacity .15s}
-.body-wrap figure{margin:0;text-align:center;flex:1;max-width:150px}
-.body-wrap figcaption{font-size:10.5px;font-weight:600;letter-spacing:.16em;color:var(--ter);margin-top:10px}
-.body-svg{width:100%;max-width:136px;height:auto;display:block;margin:0 auto;overflow:visible;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.body-svg .sil{fill:color-mix(in srgb,var(--text) 22%,var(--card))}
-.body-svg .mu{stroke:color-mix(in srgb,var(--text) 30%,var(--card));stroke-width:.4;stroke-linejoin:round}
-.body-svg .on .mu{stroke:color-mix(in srgb,var(--text) 35%,transparent)}
-.body-svg .fb{pointer-events:none;opacity:.55}
-.body-svg .glow{opacity:.5;pointer-events:none}
-.body-svg .glow.now{animation:hitpulse 2.6s ease-in-out infinite}
-.body-svg .m{cursor:pointer}
-.body-svg .m.press .mu{stroke:var(--text);stroke-width:.8}
-@keyframes hitpulse{50%{opacity:.12}}
-#mtip{position:fixed;z-index:50;min-width:150px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--card) 82%,transparent);
-  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 .5px var(--sep);
-  pointer-events:none;opacity:0;transform:translate(-50%,-100%) scale(.92);transform-origin:50% 100%;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
-#mtip.show{opacity:1;transform:translate(-50%,-100%) scale(1)}
-#mtip .mt-h{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:5px}
-#mtip .mt-n{font-size:15px;font-weight:600;margin-top:2px}
-#mtip .mt-v{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:6px}
-#mtip .mt-v small{font-size:15px;font-weight:600;margin-left:1px}
-#mtip .mt-v span{font-size:12px;font-weight:500;color:var(--sub);margin-left:6px;letter-spacing:0}
-#mtip .mt-bar{height:4px;border-radius:2px;background:var(--fill);margin:8px 0 6px;overflow:hidden}
-#mtip .mt-bar i{display:block;height:100%;border-radius:2px}
-#mtip .mt-s{font-size:12px;color:var(--sub)}
 .rlegend{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin:12px 0 0;font-size:11.5px;color:var(--sub)}
 .rlegend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
 .today-hit{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -549,7 +529,7 @@ function render(){
   const m=document.getElementById('main');
   m.innerHTML=tab==='workout'?'<h1 class="pg">운동</h1>'+workoutHTML():tab==='food'?foodHTML():tab==='cal'?calHTML():tab==='recovery'?recoveryHTML():statsHTML();
   m.querySelectorAll?.('textarea.memo').forEach(t=>{if(t.value)t.style.height=t.scrollHeight+'px'});
-  if(tab==='recovery')mountBody3D();
+  if(tab==='recovery')mountBody();
 }
 
 // ===== 운동 탭 =====
@@ -899,127 +879,79 @@ function readyText(ms){
   const dd=g===0?'오늘':g===-1?'내일':g===-2?'모레':`${r.getMonth()+1}/${r.getDate()}`;
   const h=r.getHours();return `${dd} ${h<12?'오전':'오후'} ${h%12||12}시쯤`;
 }
-// 앞·뒤 몸 그림: 매끈한 실루엣 위에 근육을 얹고, 회복 안 된 근육은 색+빛 번짐으로 표시
-const BODY_HALF=[[54,30],[53,37],[45,40.5],[35,44],[28,50],[24.5,61],[22,78],[18.5,97],[16,115],[13.5,126],[16.5,135],[21.5,130],[24.5,117],[29,99],[32.5,83],[35.5,68],[37.5,61],[38.5,78],[40,96],[38.5,110],[37.5,128],[38.5,150],[41.5,172],[40.5,192],[42.5,214],[44,233],[41,241],[50,244.5],[51.5,236],[52.5,214],[53.5,192],[54.5,172],[57,148],[60,131]];
-function smoothPath(pts){ // Catmull-Rom → 베지어 (닫힌 곡선)
-  const n=pts.length,P=i=>pts[(i+n)%n];let d=`M${P(0)}`;
-  for(let i=0;i<n;i++){const[p0,p1,p2,p3]=[P(i-1),P(i),P(i+1),P(i+2)];
-    d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0]} ${p2[1]}`}
-  return d+'Z';
-}
-const SIL=smoothPath([...BODY_HALF,...BODY_HALF.slice(0,-1).reverse().map(([x,y])=>[120-x,y])]);
-const mir=d=>d.replace(/(-?[\d.]+) (-?[\d.]+)/g,(m,x,y)=>`${+(120-x).toFixed(1)} ${y}`);
-// 근육 데이터: [왼쪽 경로, 근섬유 각도, 이름] — 오른쪽은 좌우 반전해서 그림
-const MF={
- front:{
-  등:[['M53 36.4 C48 38.6 42 40.6 36.6 43.4 C42 43.8 48 43 54 41 Z',62,'승모근']],
-  어깨:[['M36 44 C30.6 45.6 27.2 50.6 26.8 57 C28.6 59.4 31 58.6 33 56 C35.4 52.6 37.6 48.6 38.4 45.6 Z',18,'전면 삼각근'],
-       ['M30 46 C26.6 48.6 24.8 54 25 61.4 C25.8 61 26.4 59.6 26.6 57 C27 52 28.4 48.6 30 46 Z',4,'측면 삼각근']],
-  가슴:[['M59.2 45.6 C53 43.6 45 43.8 39.2 46.6 C38.6 49 39 51.4 40 53 C46 52 53 52.4 59.2 54 Z',72,'윗가슴'],
-       ['M59.2 55 C53 53.4 46 53 40.2 54 C39 58.6 40 63.6 43.8 66.6 C49.6 69.6 55.6 69.2 59.2 66.4 Z',84,'아랫가슴']],
-  팔:[['M33.8 62.6 C30 64 27 68.6 26 74 C25.4 79 26.4 84 28.4 86.4 C31 85.6 33 82 34 77 C35 71.6 35.2 66 33.8 62.6 Z',4,'이두근'],
-      ['M25.8 64 C24 69 23 76 23.4 82.6 C24.6 84.4 26 85 27.2 85.6 C25.6 80 25.4 72 26.6 66 Z',8,'상완근'],
-      ['M23.2 85.6 C20.6 91 19 99 18.2 108 C18.8 110 20 110 21 108.6 C22.6 101 25 93.6 28 88 C26.6 86.6 25 85.8 23.2 85.6 Z',14,'상완요골근'],
-      ['M28.6 88.2 C25.6 94 23.4 101 21.6 109.4 C21.4 112 22 114.6 23.4 116 C25.4 110 28 102 30.6 94.6 C31.2 91.6 30.4 89.4 28.6 88.2 Z',16,'전완 굴곡근']],
-  하체:[['M40.4 108 C38.8 113 38.2 119 38.6 124 C40.6 121 42.6 117 44.4 113 Z',20,'대퇴근막장근'],
-       ['M41.4 120 C38.8 134 38.8 151 41.2 166 C43 169.6 45.2 169.6 46 166.4 C43.6 152 43.4 136 45.4 122 C44.4 119.6 42.6 119 41.4 120 Z',5,'외측광근'],
-       ['M46.6 120 C44 132 44.2 148 46.4 162 C47.6 165 49.6 165 50.6 162 C52 148 51.8 133 49.6 121 C48.6 119 47.6 119 46.6 120 Z',0,'대퇴직근'],
-       ['M52.4 148 C50.6 154 50.2 161 51.4 166.6 C53.2 169 55.6 168.6 56.4 165 C57 159 55.6 152 52.4 148 Z',-15,'내측광근'],
-       ['M52.6 124 C51.8 132 52.2 141 53.6 148 C55.6 144 57.4 138 59.4 132 C57.6 128 55.4 125.6 52.6 124 Z',-30,'내전근'],
-       ['M44.2 113 C47.6 126 51.6 144 55.4 166 L54.2 167 C50.4 146 46.4 128 42.6 117 Z',-22,'봉공근'],
-       ['M44.6 180 C43.2 190 43.4 202 45.2 216 C46 219 47 219 47.6 216 C47.8 204 47.8 191 47.4 181 C46.6 179.4 45.4 179.4 44.6 180 Z',3,'전경골근'],
-       ['M42.4 181 C40.8 190 41 200 42.6 210 C43.4 205 43.6 193 44 182 Z',3,'비골근'],
-       ['M49.2 180 C48.6 190 48.8 200 50 208 C51.4 207 52.6 202 52.8 195 C53 188 51.8 182.6 49.2 180 Z',0,'비복근']]},
- back:{
-  등:[['M59.6 30 C57 34 51 38.6 44 41.6 C40 43 37 44 35.4 45.4 C42 46.6 49.6 46.4 53.6 47.6 C56 50 58 55 59.6 60 Z',58,'승모근 상부'],
-      ['M59.6 61 C57.4 57 55 53 53.4 48.8 C50 50.6 48 54 47.4 58 C50 64 55 70 59.6 76 Z',-55,'승모근 중·하부'],
-      ['M39.4 49 C42.4 48.4 46.6 49 50 50.4 C48 54 46.6 57.6 46.4 61.6 C43.4 60.6 40.6 58.4 38.6 55.6 C38.4 53.2 38.6 51 39.4 49 Z',-70,'극하근'],
-      ['M38.4 57.4 C41 60 43.6 62 46 63 C44.6 65.6 42.6 67 40.4 67.4 C39 64.6 38.4 61 38.4 57.4 Z',-50,'대원근'],
-      ['M40.2 68.4 C43.6 67.6 46.8 66 49 63.4 C52.6 69 56 75 58.2 81 C58.4 87 57.6 94 55.6 99 C50.6 98.4 46 96 43.2 92.6 C40.6 84.6 39.6 76 40.2 68.4 Z',-35,'광배근'],
-      ['M59.2 78 C57.6 84 56.6 92 56.8 100 C57 104 58 108 59.2 110 Z',0,'척추기립근']],
-  어깨:[['M35.4 46 C30 47.2 26.6 51.6 25.8 58 C27.6 60.6 30 60.2 32.4 58 C34.6 55 37 51 38.6 47.6 Z',-20,'후면 삼각근'],
-       ['M29.6 46.4 C26.2 49 24.6 54 24.8 61 C25.6 60.4 26 59 26.2 57 C26.6 52.6 28 49 29.6 46.4 Z',4,'측면 삼각근']],
-  팔:[['M33.6 61 C30.6 64 28.6 70 28.4 77 C28.6 81.4 29.8 84.4 31.6 85.6 C33.6 82 34.8 76 35 70 C35 66 34.6 63 33.6 61 Z',2,'삼두근 장두'],
-      ['M27.2 62.6 C24.6 67 23.4 73 23.6 80 C24.4 83 26 85 28 86 C27 81 27.2 74 28.6 68 C28.6 65.4 28.2 63.6 27.2 62.6 Z',6,'삼두근 외측두'],
-      ['M23.6 86.4 C20.8 92 19 100 18 108.6 C18.6 110.8 20.2 111 21.2 109.4 C23 102 25.6 94.6 29 88.6 C27.4 87 25.6 86.4 23.6 86.4 Z',14,'전완 신전근'],
-      ['M29.6 89 C26.6 95 24.4 102 22.4 110 C22.4 112.6 23.4 115 24.6 116 C26.6 110 29 102 31 95 C31.4 92 30.8 90 29.6 89 Z',16,'척측수근신근']],
-  하체:[['M40 106 C38.6 109 38 112 38.2 116 C41 113 44.6 110.6 48.4 109.8 C45.6 107.6 42.8 106.4 40 106 Z',-60,'중둔근'],
-       ['M39.2 116.4 C38.4 122 39.6 129 44 133 C49 135.4 55 134.6 59.2 131 L59.2 113.6 C53.6 111.6 47.6 111.4 43 112.6 C41.4 113.4 40 114.6 39.2 116.4 Z',-52,'대둔근'],
-       ['M40.4 136.4 C39 146 39.6 157 42 166.6 C43.6 169 45.6 169 46.6 166.6 C46 156 46.2 146 47.4 137.2 C45 135.6 42.6 135.4 40.4 136.4 Z',2,'대퇴이두근'],
-       ['M48.6 137.2 C47.6 147 47.8 157 49 166 C50.6 168.6 53 168.6 54.4 165.6 C56 156 56.6 146 56.4 137.8 C53.6 136.2 51 136.2 48.6 137.2 Z',-2,'반건양근'],
-       ['M57 135 C57.6 140 57.6 146 56.8 152 C58.2 146 59.2 140 59.6 135.4 Z',-10,'대내전근'],
-       ['M41.6 178 C39.8 186 40 196 42.6 205 C44.4 208 46 207.6 46.6 204.6 C46.8 196 46.6 187 45.6 179.6 C44.4 178 42.8 177.6 41.6 178 Z',2,'비복근 외측'],
-       ['M47.4 179 C47.4 188 47.6 198 48.8 207 C50.4 210 52.4 209 53 205.6 C53.8 197 53.6 188 52.2 181 C50.8 178.6 48.8 178.2 47.4 179 Z',-2,'비복근 내측'],
-       ['M42.8 208.6 C43.2 216 44 224 45.4 231 L48.6 231 C49.6 224 51 216 52.4 210.6 C49 213.4 45.8 212.4 42.8 208.6 Z',0,'가자미근']]}
+// ---------- 회복 몸 그림: 사진 4방향(앞·오른쪽·뒤·왼쪽)을 돌려 보기 ----------
+const BV_VIEWS=['front','right','back','left'];
+// 근육 위치 [이름, 부위, cx, cy, rx, ry, 회전°] — 사진(330×824) 기준. 앞·뒤는 좌우 대칭, 왼쪽은 오른쪽을 뒤집어서 사용
+const BV_BASE={
+  front:[['승모근','등',121,136,22,8,24],['윗가슴','가슴',133,172,29,15,8],['아랫가슴','가슴',131,197,31,17,-4],
+    ['전면 삼각근','어깨',84,176,17,31,16],['측면 삼각근','어깨',67,182,11,29,12],
+    ['외측광근','하체',104,452,15,75,8],['대퇴직근','하체',128,462,16,70,4],['내측광근','하체',142,525,13,24,-10],['내전근','하체',150,430,10,38,-14],
+    ['비복근','하체',94,640,12,45,6],['전경골근','하체',114,645,10,55,4],
+    ['이두근','팔',66,250,15,36,10],['전완','팔',47,335,15,45,14]],
+  back:[['승모근 상부','등',128,140,30,11,22],['승모근 중·하부','등',152,215,16,58,-8],['극하근','등',113,192,19,15,22],['광배근','등',116,258,25,46,-14],['척추기립근','등',153,302,9,38,0],
+    ['후면 삼각근','어깨',80,177,17,25,20],
+    ['중둔근','하체',104,330,14,15,0],['대둔근','하체',135,362,33,37,0],['대퇴이두근','하체',112,472,17,64,6],['반건양근','하체',140,472,15,62,-4],
+    ['비복근 외측','하체',108,625,15,42,5],['비복근 내측','하체',135,627,15,45,-5],['가자미근','하체',121,690,14,30,0],
+    ['삼두근','팔',62,247,16,38,10],['전완','팔',47,335,15,45,14]],
+  right:[['광배근','등',126,240,15,45,4],['대흉근','가슴',205,195,22,30,0],['대둔근','하체',125,378,26,40,0],['대퇴사두','하체',180,475,24,70,-6],
+    ['햄스트링','하체',133,485,16,62,4],['비복근','하체',118,642,17,45,4],['전경골근','하체',158,650,9,50,-3],
+    ['측면 삼각근','어깨',148,178,30,34,0],['삼두근','팔',150,258,15,38,-4],['이두근','팔',183,255,13,34,-6],['전완','팔',183,350,15,45,-14]]
 };
-// 다섯 부위에 속하지 않는 근육(복근·옆구리 등)은 무채색으로만
-const MN={
- front:[...[0,1,2].map(i=>[`M52.8 ${70+i*10.6} C55 ${69.4+i*10.6} 57.6 ${69.6+i*10.6} 59.2 ${70.2+i*10.6} L59.2 ${79.2+i*10.6} C57 ${79.8+i*10.6} 54.8 ${79.8+i*10.6} 52.8 ${79.4+i*10.6} Z`,0]),
-   ['M52.8 101.8 C55 101.4 57.6 101.4 59.2 101.8 L59.2 114 C56.6 113 54.4 110 52.8 106 Z',0],
-   ['M42.6 84 C46 82 49.6 80 51.4 79 L51.6 100 C47.6 103.6 43.6 105 40.8 106 C40.6 99 41 91 42.6 84 Z',-40],
-   ['M39.6 68 L44.4 70.6 L40.4 73 Z',60],['M40.2 74.4 L45 76.4 L41 79 Z',60],['M40.8 80.4 L44.8 82 L41.4 84.4 Z',60],
-   ['M54.2 30.6 C55.4 33.6 57.4 37.2 58.8 40.2 L57.2 40.8 C55.6 37.8 53.8 34.4 53.2 31.4 Z',30]],
- back:[['M55.8 100 C52 101 47.6 101 43.6 98.4 C42.8 103 44 107.6 46.4 109.8 C51 110.4 56 110.4 59.2 110.4 L59.2 108 Z',-60],
-   ['M38.6 69 C39.2 76 40 83 42 90 C40.4 87 39 80 38.6 69 Z',-30]]
-};
+const flipM=m=>[m[0],m[1],330-m[2],m[3],m[4],m[5],-m[6]];
+const BV_MUS={front:[...BV_BASE.front,...BV_BASE.front.map(flipM)],back:[...BV_BASE.back,...BV_BASE.back.map(flipM)],
+  right:BV_BASE.right,left:BV_BASE.right.map(flipM)};
 const LVC=['','var(--red)','var(--orange)','var(--yellow)'];
-const fibId=(id,a)=>`${id}-f${String(a).replace('-','m')}`;
-function bodySVG(back,R,hit){
-  const side=back?'back':'front',id='bd'+side,M=MF[side],angles=new Set();
-  const mus=(list,fill,p)=>list.map(([d,a,nm])=>[[d,a],[mir(d),-a]].map(([dd,aa])=>{angles.add(aa);
-    return `<path class="mu" d="${dd}" fill="${fill}"${nm?` data-n="${nm}"`:''}/><path class="fb" d="${dd}" fill="url(#${fibId(id,aa)})"/>`}).join('')).join('');
-  let glow='',body=`<g>${mus(MN[side],`url(#${id}-n)`)}</g>`;
-  for(const p in M){const lv=recLv(R[p]),paths=M[p].map(([d])=>`<path d="${d}"/><path d="${mir(d)}"/>`).join('');
-    if(lv)glow+=`<g class="glow ${hit.has(p)?'now':''}" fill="${LVC[lv]}" filter="url(#${id}-blur)">${paths}</g>`;
-    body+=`<g class="m ${lv?'on':''}" data-p="${p}">${mus(M[p],`url(#${id}-${lv?'g'+lv:'n'})`,p)}</g>`;
-  }
-  const st=(o,c)=>`<stop offset="${o}" style="stop-color:${c}"/>`;
-  const rg=(gid,a,b)=>`<linearGradient id="${gid}">${st(0,b)}</linearGradient>`;  // 단색
-  const defs=rg(`${id}-n`,'color-mix(in srgb,var(--text) 4%,var(--card))','color-mix(in srgb,var(--text) 9%,var(--card))','color-mix(in srgb,var(--text) 17%,var(--card))')
-    +[1,2,3].map(l=>rg(`${id}-g${l}`,`color-mix(in srgb,${LVC[l]} 55%,#fff)`,LVC[l],`color-mix(in srgb,${LVC[l]} 72%,#000)`)).join('')
-    +[...angles].map(a=>`<pattern id="${fibId(id,a)}" width="1.3" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(${a})"><path d="M.65 0V4" style="stroke:var(--card);stroke-width:.28;stroke-opacity:.55"/></pattern>`).join('');
-  return `<svg class="body-svg" viewBox="0 0 120 250" role="img" aria-label="${back?'뒷면':'앞면'} 근육 회복 상태">
-    <defs>${defs}<filter id="${id}-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>
-    <ellipse cx="60" cy="247" rx="26" ry="2.6" style="fill:color-mix(in srgb,var(--text) 8%,transparent)"/>
-    ${glow}<path class="sil" d="${SIL}"/><ellipse class="mu" cx="60" cy="17" rx="11" ry="13" fill="url(#${id}-n)"/>${body}
-  </svg>`;
-}
-// 근육 꾹 누르기 → 데미지(피로) % 표시
-let lpT=null,lpPos=null,lpG=null,tipT=null;
-function showMuscleTip(p,nm,x,y,g){
-  if(!recovery(p)||recovery(p).pct>=100)return;
-  const r=recovery(p),dmg=r?100-r.pct:0,c=r&&r.pct<100?recColor(r):'var(--green)';
-  let el=document.getElementById('mtip');if(!el){el=document.createElement('div');el.id='mtip';document.body.appendChild(el)}
-  el.innerHTML=`<div class="mt-h"><i class="dot" style="--c:var(--c-${p})"></i>${p}</div>${nm?`<div class="mt-n">${nm}</div>`:''}
-    <div class="mt-v" style="color:${dmg?c:'var(--text)'}">${dmg}<small>%</small><span>데미지</span></div>
-    <div class="mt-bar"><i style="width:${dmg}%;background:${c}"></i></div>
-    <div class="mt-s">${!r?'아직 기록이 없어요':r.pct>=100?'회복 완료 · 운동해도 좋아요':`회복 ${r.pct}% · ${leftText(r.left)} 남음`}</div>`;
-  const w=170;el.style.left=Math.min(innerWidth-w/2-8,Math.max(w/2+8,x))+'px';el.style.top=Math.max(150,y-18)+'px';
-  clearTimeout(tipT);el.classList.add('show');if(g){g.classList.add('press');lpG=g;navigator.vibrate?.(8)}
-}
-function hideMuscleTip(delay){clearTimeout(tipT);tipT=setTimeout(()=>{document.getElementById('mtip')?.classList.remove('show');lpG?.classList.remove('press');lpG=null},delay)}
-// 3D 인형 (불러오기 실패하거나 WebGL이 안 되면 평면 그림으로 대신 표시)
-let B3=null,B3load=null;
-function mountBody3D(){
+let bvAngle=0,bvRaf=0,bvTarget=null,callT=0;
+function mountBody(){
   const el=document.getElementById('b3d');if(!el)return;
   const lv={};PARTS.forEach(p=>lv[p]=recLv(recovery(p)));
-  if(B3){B3.mount(el);B3.setLevels(lv);return}
-  (B3load||=import('./body3d.js').then(m=>m.createBody3D({onPress:(p,nm)=>{const r=recovery(p);if(!r||r.pct>=100)return null;
-      return{color:recColor(r).replace(/var\((--[\w-]+)\)/,(x,v)=>getComputedStyle(document.documentElement).getPropertyValue(v)),
-        html:`${nm}<b style="color:${recColor(r)}">${100-r.pct}%</b><small>${leftText(r.left)} 남음</small>`}}})))
-    .then(b=>{if(!b)throw 0;B3=b;mountBody3D()})
-    .catch(()=>{const w=document.getElementById('b3d')?.closest('.b3d-wrap');if(!w)return;
-      const R={};PARTS.forEach(p=>R[p]=recovery(p));const hit=new Set(PARTS.filter(p=>R[p]?.date===today()));
-      w.outerHTML=`<div class="body-wrap"><figure>${bodySVG(false,R,hit)}<figcaption>FRONT</figcaption></figure><figure>${bodySVG(true,R,hit)}<figcaption>BACK</figcaption></figure></div>`});
+  el.innerHTML=`<div class="bv">${BV_VIEWS.map(v=>`<div class="bv-v" data-view="${v}"><img src="body/${v}.webp" alt="" draggable="false">
+    <svg class="bv-m" viewBox="0 0 330 824" style="-webkit-mask-image:url(body/${v}.webp);mask-image:url(body/${v}.webp)"><g filter="url(#bvblur)">${
+      BV_MUS[v].map((m,i)=>lv[m[1]]?`<ellipse data-i="${i}" cx="${m[2]}" cy="${m[3]}" rx="${m[4]}" ry="${m[5]}" transform="rotate(${m[6]} ${m[2]} ${m[3]})" style="fill:${LVC[lv[m[1]]]}"/>`:'').join('')}</g></svg></div>`).join('')}
+    <svg width="0" height="0" style="position:absolute"><filter id="bvblur"><feGaussianBlur stdDeviation="3.2"/></filter></svg>
+    <div class="b3d-over"><svg class="b3d-lines"></svg><div class="b3d-lb"></div><i class="b3d-dot"></i></div></div>`;
+  bvShow();bvBind(el.firstElementChild);
 }
-document.addEventListener('pointerdown',e=>{
-  const g=e.target.closest?.('.body-svg .m');if(!g)return;
-  const nm=e.target.dataset?.n||'',x=e.clientX,y=e.clientY;lpPos=[x,y];clearTimeout(lpT);
-  lpT=setTimeout(()=>{lpT=null;showMuscleTip(g.dataset.p,nm,x,y,g)},380);
-});
-document.addEventListener('pointermove',e=>{if(lpT&&lpPos&&Math.hypot(e.clientX-lpPos[0],e.clientY-lpPos[1])>10){clearTimeout(lpT);lpT=null}});
-['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{clearTimeout(lpT);lpT=null;if(lpG)hideMuscleTip(1600)}));
-document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.body-svg'))e.preventDefault()});
+function bvShow(){
+  const a=((bvAngle%360)+360)%360,i=Math.floor(a/90),f=(a-i*90)/90;
+  document.querySelectorAll('.bv-v').forEach((v,k)=>{v.style.opacity=k===i?1-f:k===(i+1)%4?f:0});
+}
+function bvKick(){if(bvRaf)return;const step=()=>{bvRaf=0;if(bvTarget==null)return;
+  const d=bvTarget-bvAngle;bvAngle+=d*.18;if(Math.abs(d)<.3){bvAngle=bvTarget;bvTarget=null}bvShow();if(bvTarget!=null)bvRaf=requestAnimationFrame(step)};bvRaf=requestAnimationFrame(step)}
+const bvRotate=()=>{bvTarget=Math.round((bvTarget??bvAngle)/90)*90+90;bvKick()};
+// 지금 보이는 사진에서 손가락 아래 근육 찾기
+function bvPick(box,x,y){
+  const a=((bvAngle%360)+360)%360,v=BV_VIEWS[Math.round(a/90)%4],r=box.getBoundingClientRect();
+  const s=Math.min(r.width/330,r.height/824),ix=(x-r.left-(r.width-330*s)/2)/s,iy=(y-r.top-(r.height-824*s)/2)/s;
+  const list=BV_MUS[v];
+  for(let i=list.length-1;i>=0;i--){const[nm,p,cx,cy,rx,ry,rot]=list[i],t=-rot*Math.PI/180,dx=ix-cx,dy=iy-cy;
+    const u=dx*Math.cos(t)-dy*Math.sin(t),w=dx*Math.sin(t)+dy*Math.cos(t);
+    if((u/rx)**2+(w/ry)**2<=1)return{nm,p,v,i}}
+  return null;
+}
+function bodyCallout(box,x,y,m){
+  const r=recovery(m.p);if(!r||r.pct>=100)return false;    // 회복 끝난 근육은 아무것도 안 띄움
+  const over=box.querySelector('.b3d-over'),lb=over.querySelector('.b3d-lb'),dot=over.querySelector('.b3d-dot'),ln=over.querySelector('.b3d-lines');
+  box.querySelector(`.bv-v[data-view="${m.v}"] ellipse[data-i="${m.i}"]`)?.classList.add('hl');
+  lb.innerHTML=`${m.nm}<b style="color:${recColor(r)}">${100-r.pct}%</b><small>${leftText(r.left)} 남음</small>`;dot.style.background=recColor(r);
+  const b=box.getBoundingClientRect(),px=x-b.left,py=y-b.top,left=px>b.width/2,lw=lb.offsetWidth,lh=lb.offsetHeight;
+  const lx=left?4:b.width-4-lw,ly=Math.min(b.height-lh-4,Math.max(4,py-30-lh/2)),ex=left?lx+lw:lx,ey=ly+lh/2;
+  lb.style.transform=`translate(${lx}px,${ly}px)`;dot.style.transform=`translate(${px-5}px,${py-5}px)`;
+  ln.innerHTML=`<path d="M${px} ${py} L${(px+ex)/2} ${ey} L${ex} ${ey}"/>`;
+  clearTimeout(callT);over.classList.add('show');navigator.vibrate?.(8);return true;
+}
+function hideMuscleTip(ms){clearTimeout(callT);callT=setTimeout(()=>{document.querySelector('.bv .b3d-over')?.classList.remove('show');document.querySelectorAll('.bv ellipse.hl').forEach(e=>e.classList.remove('hl'))},ms)}
+function bvBind(box){
+  let down=null,lp=0,shown=false;
+  box.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,a:bvAngle,rot:false};bvTarget=null;shown=false;clearTimeout(lp);
+    lp=setTimeout(()=>{if(!down||down.rot)return;const m=bvPick(box,down.x,down.y);if(m)shown=bodyCallout(box,down.x,down.y,m)},380)});
+  box.addEventListener('pointermove',e=>{if(!down||shown)return;const dx=e.clientX-down.x;
+    if(!down.rot&&Math.abs(dx)>6){down.rot=true;clearTimeout(lp);hideMuscleTip(0);try{box.setPointerCapture(e.pointerId)}catch(_){}}
+    if(down.rot){bvAngle=down.a+dx*.55;bvShow()}});
+  const up=()=>{clearTimeout(lp);if(down?.rot){bvTarget=Math.round(bvAngle/90)*90;bvKick()}down=null;if(shown)hideMuscleTip(1600)};
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  box.addEventListener('contextmenu',e=>e.preventDefault());
+}
 
 function ring(r){
   const p=r?r.pct:100,c=2*Math.PI*20;
@@ -1034,7 +966,7 @@ function recoveryHTML(){
     :`<div class="sub" style="margin-top:4px">운동을 기록하면 자극한 부위와 회복 상태가 여기에 표시돼요</div>`;
   h+=`<div class="b3d-wrap"><div id="b3d" class="b3d"></div>
       <button class="b3d-rot" data-act="b3d-rot"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></svg>돌리기</button></div>
-    <div class="rlegend"><span><i style="background:#d8473b"></i>회복 필요</span><span><i style="background:#ec8a2c"></i>회복 중</span><span><i style="background:#e2bd3a"></i>거의 회복</span><span><i style="background:#c4c4c9"></i>회복 완료</span></div></div>`;
+    <div class="rlegend"><span><i style="background:var(--red)"></i>회복 필요</span><span><i style="background:var(--orange)"></i>회복 중</span><span><i style="background:var(--yellow)"></i>거의 회복</span><span><i style="background:var(--fill)"></i>회복 완료</span></div></div>`;
   h+=`<div class="label">부위별 회복</div><div class="card">`;
   for(const p of PARTS){const r=R[p];
     const left=!r?'아직 이 부위 기록이 없어요':r.pct>=100?`${daysBetween(r.date,t)===0?'오늘':daysBetween(r.date,t)+'일 전'} 운동 · 지금 운동해도 좋아요`:`${leftText(r.left)} 남음 · ${readyText(r.ready)} 회복`;
@@ -1177,7 +1109,7 @@ document.addEventListener('click',e=>{
       d.routine={parts:[...P.parts],at:Date.now()};startPick=null;save();render();scrollTo(0,0);break}
     case'askprev':db.settings.askPrev=db.settings.askPrev===false;save();render();break;
     case'show-sum':openSheet({type:'sum',date:curDate});break;
-    case'b3d-rot':B3?.rotate();break;
+    case'b3d-rot':bvRotate();break;
     case'resume':if(d.session)delete d.session.end;d.workouts.forEach(w=>delete w.extra);save();closeSheet();render();break;
     case'open-ex':openSheet({type:'ex',part:localStorage.getItem(KEY+'-part')||'가슴',sel:[]});break;
     case'sp':{const P=curPick();P.part=v;localStorage.setItem(KEY+'-part',v);rePick();break}
