@@ -184,6 +184,8 @@ textarea.memo{margin-top:12px;resize:none;overflow:hidden;font-size:15px;padding
 .dc-list{margin-top:16px;border-top:.5px solid var(--sep);text-align:left}
 .dc-r{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:.5px solid var(--sep);font-size:15px}
 .dc-r .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-g .ok.lock{opacity:.3}
+.plan-note{text-align:center;font-size:13px;color:var(--sub);padding:14px 12px;border-radius:14px;background:var(--fill2)}
 .dc-btns{display:flex;gap:8px;margin-top:16px}.dc-btns .btn{flex:1;font-size:16px}
 .dc-r .v{color:var(--sub);font-size:13px;white-space:nowrap}
 .hero .big{width:64px;height:64px;border-radius:32px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
@@ -269,11 +271,14 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 .b3d{height:430px}
 .b3d-rot{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:var(--blue);color:#fff;font-size:14px;font-weight:600}
 .b3d-rot .ic{width:17px;height:17px;stroke-width:2.2}
-.b3d-over{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.b3d-over{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .15s}
+.b3d-over.show{opacity:1}
 .b3d-lines{position:absolute;inset:0;width:100%;height:100%}
 .b3d-lines path{fill:none;stroke:rgba(255,255,255,.45);stroke-width:.8}
 .b3d-lb{position:absolute;display:flex;gap:5px;align-items:center;white-space:nowrap;padding:4px 7px;border-radius:6px;background:rgba(18,18,20,.82);border:.5px solid rgba(255,255,255,.28);color:#fff;font-size:11px;font-weight:600;transition:opacity .15s}
+.b3d-lb{left:0;top:0;flex-wrap:wrap;max-width:160px;font-size:12px;padding:6px 9px}
 .b3d-lb b{font-weight:700}
+.b3d-lb small{flex-basis:100%;font-size:10.5px;font-weight:500;color:rgba(255,255,255,.6)}
 .b3d-dot{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2.5px rgba(0,0,0,.35),0 0 0 3.5px rgba(255,255,255,.5);transition:opacity .15s}
 .body-wrap figure{margin:0;text-align:center;flex:1;max-width:150px}
 .body-wrap figcaption{font-size:10.5px;font-weight:600;letter-spacing:.16em;color:var(--ter);margin-top:10px}
@@ -631,7 +636,7 @@ function exCardHTML(w){
       <input inputmode="decimal" ${a} data-f="w" value="${s.w??''}" placeholder="0">
       <input inputmode="numeric" ${a} data-f="r" value="${s.r??''}" placeholder="0">
       <button class="nb ${hasN?'has':''}" data-act="snote" ${a} aria-label="세트 메모">${IC.note}</button>
-      <button class="ok ${dn?'on':''}" data-act="ok-set" ${a} aria-label="완료">${IC.check}</button>`;
+      <button class="ok ${dn?'on':''} ${curDate>today()?'lock':''}" data-act="ok-set" ${a} aria-label="완료">${IC.check}</button>`;
       if(openSets.has(s))h+=`<div class="snote"><div class="tags">
         <button class="tag warm ${s.warm?'on':''}" data-act="warm" ${a}>워밍업</button>
         ${FEELS.map(f=>`<button class="tag ${s.feel===f?'on':''}" data-act="feel" data-v="${f}" ${a}>${f}</button>`).join('')}</div>
@@ -655,7 +660,7 @@ function workoutHTML(){
   let h=`<div class="card" id="sum">${summaryHTML()}</div>`;
   for(const w of d.workouts)h+=exCardHTML(w);
   h+=`<button class="btn plain" data-act="open-ex" style="margin-bottom:12px">운동 추가</button>`;
-  h+=`<button class="btn end" data-act="finish">운동 종료</button>`;
+  h+=curDate>today()?`<div class="plan-note">예정된 운동이에요 · 완료 체크와 운동 종료는 당일에 할 수 있어요</div>`:`<button class="btn end" data-act="finish">운동 종료</button>`;
   h+=`<button class="link" data-act="reset-day" style="display:block;margin:18px auto 0;color:var(--red)">초기화하고 다시 고르기</button>`;
   return h;
 }
@@ -722,13 +727,16 @@ function sessionHTML(date){
    ${sec('다음 목표',goals.filter(g=>g[1]))}`;
 }
 function finishWorkout(){
+  if(curDate>today()){alert('운동 종료는 당일에 할 수 있어요');return}
   const d=day(curDate,true);
   const pend=d.workouts.reduce((a,w)=>a+w.sets.filter(s=>s.done===false&&(s.w!==''||s.r!=='')).length,0);
   if(!d.workouts.some(w=>exStats(w).sets)){alert('✓로 완료한 세트가 없어요');return}
   if(pend&&!confirm(`완료(✓)하지 않은 세트 ${pend}개는 기록에서 빠져요.\n운동을 종료할까요?`))return;
   for(const w of d.workouts)w.sets=w.sets.filter(s=>s.done!==false);
   d.workouts=d.workouts.filter(w=>w.sets.length);
-  d.session=d.session||{};d.session.end=Date.now();if(!d.session.start)d.session.start=d.session.end;
+  d.session=d.session||{};
+  if(curDate===today()){d.session.end=Date.now();if(!d.session.start)d.session.start=d.session.end}
+  else{const t=parse(curDate);t.setHours(19);d.session.end=+t;delete d.session.start}   // 지난 날짜 기록: 시간 없이 그날로
   save();render();openSheet({type:'sum',date:curDate});
 }
 
@@ -867,7 +875,7 @@ function weekHTML(){
 // ---------- 회복 ----------
 // 부위별 기본 회복 시간(시간). 세트 수·강도(힘듦/실패)에 따라 늘거나 줄어드는 추정치.
 const REC_BASE={가슴:48,등:48,어깨:48,팔:36,하체:72};
-function workTime(date){const s=day(date).session;if(s?.end)return s.end;if(s?.start)return s.start;const d=parse(date);d.setHours(19);return +d}
+function workTime(date){const s=day(date).session,ok=t=>t&&ymd(new Date(t))===date;if(ok(s?.end))return s.end;if(ok(s?.start))return s.start;const d=parse(date);d.setHours(19);return +d}
 function recovery(part,now=Date.now()){
   const t=today();
   const ds=Object.keys(db.days).filter(d=>d<=t).sort().reverse();
@@ -979,6 +987,7 @@ function bodySVG(back,R,hit){
 // 근육 꾹 누르기 → 데미지(피로) % 표시
 let lpT=null,lpPos=null,lpG=null,tipT=null;
 function showMuscleTip(p,nm,x,y,g){
+  if(!recovery(p)||recovery(p).pct>=100)return;
   const r=recovery(p),dmg=r?100-r.pct:0,c=r&&r.pct<100?recColor(r):'var(--green)';
   let el=document.getElementById('mtip');if(!el){el=document.createElement('div');el.id='mtip';document.body.appendChild(el)}
   el.innerHTML=`<div class="mt-h"><i class="dot" style="--c:var(--c-${p})"></i>${p}</div>${nm?`<div class="mt-n">${nm}</div>`:''}
@@ -994,9 +1003,10 @@ let B3=null,B3load=null;
 function mountBody3D(){
   const el=document.getElementById('b3d');if(!el)return;
   const lv={};PARTS.forEach(p=>lv[p]=recLv(recovery(p)));
-  const dm={};PARTS.forEach(p=>{const r=recovery(p);dm[p]=r?100-r.pct:0});
-  if(B3){B3.mount(el);B3.setLevels(lv,dm);return}
-  (B3load||=import('./body3d.js').then(m=>m.createBody3D({onPress:(p,nm,x,y)=>showMuscleTip(p,nm,x,y),onRelease:()=>hideMuscleTip(1600)})))
+  if(B3){B3.mount(el);B3.setLevels(lv);return}
+  (B3load||=import('./body3d.js').then(m=>m.createBody3D({onPress:(p,nm)=>{const r=recovery(p);if(!r||r.pct>=100)return null;
+      return{color:recColor(r).replace(/var\((--[\w-]+)\)/,(x,v)=>getComputedStyle(document.documentElement).getPropertyValue(v)),
+        html:`${nm}<b style="color:${recColor(r)}">${100-r.pct}%</b><small>${leftText(r.left)} 남음</small>`}}})))
     .then(b=>{if(!b)throw 0;B3=b;mountBody3D()})
     .catch(()=>{const w=document.getElementById('b3d')?.closest('.b3d-wrap');if(!w)return;
       const R={};PARTS.forEach(p=>R[p]=recovery(p));const hit=new Set(PARTS.filter(p=>R[p]?.date===today()));
@@ -1024,7 +1034,6 @@ function recoveryHTML(){
     :`<div class="sub" style="margin-top:4px">운동을 기록하면 자극한 부위와 회복 상태가 여기에 표시돼요</div>`;
   h+=`<div class="b3d-wrap"><div id="b3d" class="b3d"></div>
       <button class="b3d-rot" data-act="b3d-rot"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></svg>돌리기</button></div>
-    <div class="sub" style="text-align:center;font-size:11.5px;margin-top:10px">좌우로 밀어 돌리고 · 근육을 꾹 누르면 자세히 보여요 · 숫자는 데미지 %</div>
     <div class="rlegend"><span><i style="background:#d8473b"></i>회복 필요</span><span><i style="background:#ec8a2c"></i>회복 중</span><span><i style="background:#e2bd3a"></i>거의 회복</span><span><i style="background:#c4c4c9"></i>회복 완료</span></div></div>`;
   h+=`<div class="label">부위별 회복</div><div class="card">`;
   for(const p of PARTS){const r=R[p];
@@ -1127,9 +1136,10 @@ document.addEventListener('click',e=>{
     case'del-ex':if(confirm(`'${w.name}'을(를) 삭제할까요?`)){d.workouts=d.workouts.filter(x=>x!==w);save();render()}break;
     case'add-set':{const l=w.sets[w.sets.length-1]||{w:'',r:''};w.sets.push({w:l.w,r:l.r,done:false});save();render();break}
     case'ok-set':{const i=+b.dataset.si;
+      if(curDate>today()){alert('예정된 운동이에요.\n완료 체크는 그날 당일에 할 수 있어요.');return}
       if(s.done===false){
         if(!(+s.r>0)){alert('횟수를 입력하세요');return}
-        s.done=true;d.session=d.session||{};if(!d.session.start)d.session.start=Date.now();
+        s.done=true;if(curDate===today()){d.session=d.session||{};if(!d.session.start)d.session.start=Date.now()}
         if(i===w.sets.length-1)w.sets.push({w:s.w,r:s.r,done:false,...(s.warm?{warm:true}:{})});
       }else{s.done=false;const n=w.sets[i+1];
         if(n&&i+1===w.sets.length-1&&n.done===false&&n.w===s.w&&n.r===s.r)w.sets.pop()}
