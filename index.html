@@ -56,6 +56,7 @@ header .date small button{color:var(--blue);font-size:13px}
 main{padding:16px 16px calc(env(safe-area-inset-bottom) + 96px);max-width:640px;margin:0 auto}
 main.top{padding-top:calc(env(safe-area-inset-top) + 18px)}
 h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:4px 4px 14px}
+h1.pg{margin-top:12px}
 
 /* 하단 탭 */
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
@@ -476,7 +477,7 @@ function render(){
   const vt=visibleTabs();if(!vt.includes(tab))tab=vt[0];
   renderHeader();
   const m=document.getElementById('main');
-  m.innerHTML=tab==='workout'?workoutHTML():tab==='food'?foodHTML():tab==='cal'?calHTML():statsHTML();
+  m.innerHTML=tab==='workout'?'<h1 class="pg">운동</h1>'+workoutHTML():tab==='food'?foodHTML():tab==='cal'?calHTML():statsHTML();
   m.querySelectorAll?.('textarea.memo').forEach(t=>{if(t.value)t.style.height=t.scrollHeight+'px'});
 }
 
