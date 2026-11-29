@@ -259,14 +259,28 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 .body-wrap::after{content:"";position:absolute;left:50%;top:22px;bottom:34px;width:.5px;background:linear-gradient(transparent,var(--sep),transparent)}
 .body-wrap figure{margin:0;text-align:center;flex:1;max-width:150px}
 .body-wrap figcaption{font-size:10.5px;font-weight:600;letter-spacing:.16em;color:var(--ter);margin-top:10px}
-.body-svg{width:100%;max-width:132px;height:auto;display:block;margin:0 auto;overflow:visible}
-.body-svg .sil{fill:color-mix(in srgb,var(--text) 6%,transparent)}
-.body-svg .m path,.body-svg .nz path{fill:color-mix(in srgb,var(--text) 7%,transparent);stroke:var(--card);stroke-width:.9;stroke-linejoin:round}
-.body-svg .nz path{fill:color-mix(in srgb,var(--text) 4.5%,transparent)}
-.body-svg .m.on path{stroke:color-mix(in srgb,var(--card) 70%,transparent)}
-.body-svg .glow{opacity:.55}
+.body-svg{width:100%;max-width:136px;height:auto;display:block;margin:0 auto;overflow:visible;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.body-svg .sil{fill:color-mix(in srgb,var(--text) 22%,var(--card))}
+.body-svg .mu{stroke:color-mix(in srgb,var(--text) 30%,var(--card));stroke-width:.4;stroke-linejoin:round}
+.body-svg .on .mu{stroke:color-mix(in srgb,var(--text) 35%,transparent)}
+.body-svg .fb{pointer-events:none;opacity:.55}
+.body-svg .glow{opacity:.5;pointer-events:none}
 .body-svg .glow.now{animation:hitpulse 2.6s ease-in-out infinite}
-@keyframes hitpulse{50%{opacity:.15}}
+.body-svg .m{cursor:pointer}
+.body-svg .m.press .mu{stroke:var(--text);stroke-width:.8}
+@keyframes hitpulse{50%{opacity:.12}}
+#mtip{position:fixed;z-index:50;min-width:150px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--card) 82%,transparent);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 .5px var(--sep);
+  pointer-events:none;opacity:0;transform:translate(-50%,-100%) scale(.92);transform-origin:50% 100%;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
+#mtip.show{opacity:1;transform:translate(-50%,-100%) scale(1)}
+#mtip .mt-h{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:5px}
+#mtip .mt-n{font-size:15px;font-weight:600;margin-top:2px}
+#mtip .mt-v{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:6px}
+#mtip .mt-v small{font-size:15px;font-weight:600;margin-left:1px}
+#mtip .mt-v span{font-size:12px;font-weight:500;color:var(--sub);margin-left:6px;letter-spacing:0}
+#mtip .mt-bar{height:4px;border-radius:2px;background:var(--fill);margin:8px 0 6px;overflow:hidden}
+#mtip .mt-bar i{display:block;height:100%;border-radius:2px}
+#mtip .mt-s{font-size:12px;color:var(--sub)}
 .rlegend{display:flex;align-items:center;gap:10px;margin:14px 2px 0;font-size:11.5px;color:var(--sub)}
 .rlegend .bar{flex:1;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--red),var(--orange) 40%,var(--yellow) 75%,color-mix(in srgb,var(--text) 10%,transparent))}
 .today-hit{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -845,43 +859,103 @@ function smoothPath(pts){ // Catmull-Rom → 베지어 (닫힌 곡선)
 }
 const SIL=smoothPath([...BODY_HALF,...BODY_HALF.slice(0,-1).reverse().map(([x,y])=>[120-x,y])]);
 const mir=d=>d.replace(/(-?[\d.]+) (-?[\d.]+)/g,(m,x,y)=>`${+(120-x).toFixed(1)} ${y}`);
-const pair=d=>`<path d="${d}"/><path d="${mir(d)}"/>`;
-const MUS={
-  front:{
-    가슴:pair('M59.4 47 C52 43.8 44 44.6 39.4 50 C37.4 56.4 39.2 63.6 44 66.8 C50 69.8 56 69 59.4 65.6 Z'),
-    어깨:pair('M34.6 45.6 C28.6 47.6 25.4 54.6 26.2 62.6 C29.4 61.8 33.2 58 37 54.6 C38.2 50.6 37.4 46.8 34.6 45.6 Z'),
-    팔:pair('M26.4 65.6 C24.2 72.4 24 80 25.8 85.2 C29 85 32 80 33.8 72.4 C34.2 68 31.2 64.4 26.4 65.6 Z')+pair('M24.4 88.4 C21.2 96 19.4 106 18.2 114 C21 116 24 114.2 26.2 108 C28.8 100 30.8 93 31 88.4 C29 86.4 26.4 86.4 24.4 88.4 Z'),
-    하체:pair('M40.4 116 C38.4 128 39.2 146 43 165.6 C47 169.6 52 169.6 55 165.6 C57 150 58 134 57.2 124 C52 118 46 115 40.4 116 Z')+pair('M42.4 180 C40.4 192 41 206 44 221.6 C47 224 50 222 51.2 216 C52.8 204 53 192 52 182 C49 178 45.4 178 42.4 180 Z'),
-  },
-  back:{
-    등:pair('M59.6 34 C55 38 48 41.6 41.6 45 C47 50 54 56 59.6 62.4 Z')+pair('M40.2 56.4 C38.2 68 39 82 44 95.6 C49 98 55 96 58.2 90 C58.4 80 55.4 70 50.4 62.4 C47.2 58.4 43.4 56.4 40.2 56.4 Z'),
-    어깨:pair('M34.6 45.6 C28.6 47.6 25.4 54.6 26.2 62.6 C29.4 61.8 33.2 58 37 54.6 C38.2 50.6 37.4 46.8 34.6 45.6 Z'),
-    팔:pair('M26.4 65.6 C24.2 72.4 24 80 25.8 85.2 C29 85 32 80 33.8 72.4 C34.2 68 31.2 64.4 26.4 65.6 Z')+pair('M24.4 88.4 C21.2 96 19.4 106 18.2 114 C21 116 24 114.2 26.2 108 C28.8 100 30.8 93 31 88.4 C29 86.4 26.4 86.4 24.4 88.4 Z'),
-    하체:pair('M40.2 112 C38.2 120 40 130 48 133 C54 134 58 131 59.2 125 L59.2 112 C53 110 46 110 40.2 112 Z')+pair('M40.2 136.4 C39.2 148 41 160 44 168 C48 171 52 170 55 166 C57 156 57.2 145 56.2 136.4 C51 134.4 45 134.4 40.2 136.4 Z')+pair('M41.2 180 C39.2 190 40 202 44 210 C47 212 51 210 52.2 204 C53.2 194 53 186 51.2 180 C48 177 44.2 177 41.2 180 Z'),
-  }
+// 근육 데이터: [왼쪽 경로, 근섬유 각도, 이름] — 오른쪽은 좌우 반전해서 그림
+const MF={
+ front:{
+  등:[['M53 36.4 C48 38.6 42 40.6 36.6 43.4 C42 43.8 48 43 54 41 Z',62,'승모근']],
+  어깨:[['M36 44 C30.6 45.6 27.2 50.6 26.8 57 C28.6 59.4 31 58.6 33 56 C35.4 52.6 37.6 48.6 38.4 45.6 Z',18,'전면 삼각근'],
+       ['M30 46 C26.6 48.6 24.8 54 25 61.4 C25.8 61 26.4 59.6 26.6 57 C27 52 28.4 48.6 30 46 Z',4,'측면 삼각근']],
+  가슴:[['M59.2 45.6 C53 43.6 45 43.8 39.2 46.6 C38.6 49 39 51.4 40 53 C46 52 53 52.4 59.2 54 Z',72,'윗가슴'],
+       ['M59.2 55 C53 53.4 46 53 40.2 54 C39 58.6 40 63.6 43.8 66.6 C49.6 69.6 55.6 69.2 59.2 66.4 Z',84,'아랫가슴']],
+  팔:[['M33.8 62.6 C30 64 27 68.6 26 74 C25.4 79 26.4 84 28.4 86.4 C31 85.6 33 82 34 77 C35 71.6 35.2 66 33.8 62.6 Z',4,'이두근'],
+      ['M25.8 64 C24 69 23 76 23.4 82.6 C24.6 84.4 26 85 27.2 85.6 C25.6 80 25.4 72 26.6 66 Z',8,'상완근'],
+      ['M23.2 85.6 C20.6 91 19 99 18.2 108 C18.8 110 20 110 21 108.6 C22.6 101 25 93.6 28 88 C26.6 86.6 25 85.8 23.2 85.6 Z',14,'상완요골근'],
+      ['M28.6 88.2 C25.6 94 23.4 101 21.6 109.4 C21.4 112 22 114.6 23.4 116 C25.4 110 28 102 30.6 94.6 C31.2 91.6 30.4 89.4 28.6 88.2 Z',16,'전완 굴곡근']],
+  하체:[['M40.4 108 C38.8 113 38.2 119 38.6 124 C40.6 121 42.6 117 44.4 113 Z',20,'대퇴근막장근'],
+       ['M41.4 120 C38.8 134 38.8 151 41.2 166 C43 169.6 45.2 169.6 46 166.4 C43.6 152 43.4 136 45.4 122 C44.4 119.6 42.6 119 41.4 120 Z',5,'외측광근'],
+       ['M46.6 120 C44 132 44.2 148 46.4 162 C47.6 165 49.6 165 50.6 162 C52 148 51.8 133 49.6 121 C48.6 119 47.6 119 46.6 120 Z',0,'대퇴직근'],
+       ['M52.4 148 C50.6 154 50.2 161 51.4 166.6 C53.2 169 55.6 168.6 56.4 165 C57 159 55.6 152 52.4 148 Z',-15,'내측광근'],
+       ['M52.6 124 C51.8 132 52.2 141 53.6 148 C55.6 144 57.4 138 59.4 132 C57.6 128 55.4 125.6 52.6 124 Z',-30,'내전근'],
+       ['M44.2 113 C47.6 126 51.6 144 55.4 166 L54.2 167 C50.4 146 46.4 128 42.6 117 Z',-22,'봉공근'],
+       ['M44.6 180 C43.2 190 43.4 202 45.2 216 C46 219 47 219 47.6 216 C47.8 204 47.8 191 47.4 181 C46.6 179.4 45.4 179.4 44.6 180 Z',3,'전경골근'],
+       ['M42.4 181 C40.8 190 41 200 42.6 210 C43.4 205 43.6 193 44 182 Z',3,'비골근'],
+       ['M49.2 180 C48.6 190 48.8 200 50 208 C51.4 207 52.6 202 52.8 195 C53 188 51.8 182.6 49.2 180 Z',0,'비복근']]},
+ back:{
+  등:[['M59.6 30 C57 34 51 38.6 44 41.6 C40 43 37 44 35.4 45.4 C42 46.6 49.6 46.4 53.6 47.6 C56 50 58 55 59.6 60 Z',58,'승모근 상부'],
+      ['M59.6 61 C57.4 57 55 53 53.4 48.8 C50 50.6 48 54 47.4 58 C50 64 55 70 59.6 76 Z',-55,'승모근 중·하부'],
+      ['M39.4 49 C42.4 48.4 46.6 49 50 50.4 C48 54 46.6 57.6 46.4 61.6 C43.4 60.6 40.6 58.4 38.6 55.6 C38.4 53.2 38.6 51 39.4 49 Z',-70,'극하근'],
+      ['M38.4 57.4 C41 60 43.6 62 46 63 C44.6 65.6 42.6 67 40.4 67.4 C39 64.6 38.4 61 38.4 57.4 Z',-50,'대원근'],
+      ['M40.2 68.4 C43.6 67.6 46.8 66 49 63.4 C52.6 69 56 75 58.2 81 C58.4 87 57.6 94 55.6 99 C50.6 98.4 46 96 43.2 92.6 C40.6 84.6 39.6 76 40.2 68.4 Z',-35,'광배근'],
+      ['M59.2 78 C57.6 84 56.6 92 56.8 100 C57 104 58 108 59.2 110 Z',0,'척추기립근']],
+  어깨:[['M35.4 46 C30 47.2 26.6 51.6 25.8 58 C27.6 60.6 30 60.2 32.4 58 C34.6 55 37 51 38.6 47.6 Z',-20,'후면 삼각근'],
+       ['M29.6 46.4 C26.2 49 24.6 54 24.8 61 C25.6 60.4 26 59 26.2 57 C26.6 52.6 28 49 29.6 46.4 Z',4,'측면 삼각근']],
+  팔:[['M33.6 61 C30.6 64 28.6 70 28.4 77 C28.6 81.4 29.8 84.4 31.6 85.6 C33.6 82 34.8 76 35 70 C35 66 34.6 63 33.6 61 Z',2,'삼두근 장두'],
+      ['M27.2 62.6 C24.6 67 23.4 73 23.6 80 C24.4 83 26 85 28 86 C27 81 27.2 74 28.6 68 C28.6 65.4 28.2 63.6 27.2 62.6 Z',6,'삼두근 외측두'],
+      ['M23.6 86.4 C20.8 92 19 100 18 108.6 C18.6 110.8 20.2 111 21.2 109.4 C23 102 25.6 94.6 29 88.6 C27.4 87 25.6 86.4 23.6 86.4 Z',14,'전완 신전근'],
+      ['M29.6 89 C26.6 95 24.4 102 22.4 110 C22.4 112.6 23.4 115 24.6 116 C26.6 110 29 102 31 95 C31.4 92 30.8 90 29.6 89 Z',16,'척측수근신근']],
+  하체:[['M40 106 C38.6 109 38 112 38.2 116 C41 113 44.6 110.6 48.4 109.8 C45.6 107.6 42.8 106.4 40 106 Z',-60,'중둔근'],
+       ['M39.2 116.4 C38.4 122 39.6 129 44 133 C49 135.4 55 134.6 59.2 131 L59.2 113.6 C53.6 111.6 47.6 111.4 43 112.6 C41.4 113.4 40 114.6 39.2 116.4 Z',-52,'대둔근'],
+       ['M40.4 136.4 C39 146 39.6 157 42 166.6 C43.6 169 45.6 169 46.6 166.6 C46 156 46.2 146 47.4 137.2 C45 135.6 42.6 135.4 40.4 136.4 Z',2,'대퇴이두근'],
+       ['M48.6 137.2 C47.6 147 47.8 157 49 166 C50.6 168.6 53 168.6 54.4 165.6 C56 156 56.6 146 56.4 137.8 C53.6 136.2 51 136.2 48.6 137.2 Z',-2,'반건양근'],
+       ['M57 135 C57.6 140 57.6 146 56.8 152 C58.2 146 59.2 140 59.6 135.4 Z',-10,'대내전근'],
+       ['M41.6 178 C39.8 186 40 196 42.6 205 C44.4 208 46 207.6 46.6 204.6 C46.8 196 46.6 187 45.6 179.6 C44.4 178 42.8 177.6 41.6 178 Z',2,'비복근 외측'],
+       ['M47.4 179 C47.4 188 47.6 198 48.8 207 C50.4 210 52.4 209 53 205.6 C53.8 197 53.6 188 52.2 181 C50.8 178.6 48.8 178.2 47.4 179 Z',-2,'비복근 내측'],
+       ['M42.8 208.6 C43.2 216 44 224 45.4 231 L48.6 231 C49.6 224 51 216 52.4 210.6 C49 213.4 45.8 212.4 42.8 208.6 Z',0,'가자미근']]}
 };
-// 근육이 아닌 결(복근·허리)은 은은하게만
-const NZ={front:[0,1,2].map(i=>pair(`M53 ${71+i*11.2} C55.6 ${70.2+i*11.2} 58.2 ${70.6+i*11.2} 59.2 ${71.4+i*11.2} L59.2 ${80+i*11.2} C57 ${80.6+i*11.2} 54.6 ${80.6+i*11.2} 52.6 ${80+i*11.2} Z`)).join(''),
-  back:pair('M58.6 92 C55 97 50 99.6 45 98.4 C45.6 104 48 108.6 59.2 109.6 Z')};
+// 다섯 부위에 속하지 않는 근육(복근·옆구리 등)은 무채색으로만
+const MN={
+ front:[...[0,1,2].map(i=>[`M52.8 ${70+i*10.6} C55 ${69.4+i*10.6} 57.6 ${69.6+i*10.6} 59.2 ${70.2+i*10.6} L59.2 ${79.2+i*10.6} C57 ${79.8+i*10.6} 54.8 ${79.8+i*10.6} 52.8 ${79.4+i*10.6} Z`,0]),
+   ['M52.8 101.8 C55 101.4 57.6 101.4 59.2 101.8 L59.2 114 C56.6 113 54.4 110 52.8 106 Z',0],
+   ['M42.6 84 C46 82 49.6 80 51.4 79 L51.6 100 C47.6 103.6 43.6 105 40.8 106 C40.6 99 41 91 42.6 84 Z',-40],
+   ['M39.6 68 L44.4 70.6 L40.4 73 Z',60],['M40.2 74.4 L45 76.4 L41 79 Z',60],['M40.8 80.4 L44.8 82 L41.4 84.4 Z',60],
+   ['M54.2 30.6 C55.4 33.6 57.4 37.2 58.8 40.2 L57.2 40.8 C55.6 37.8 53.8 34.4 53.2 31.4 Z',30]],
+ back:[['M55.8 100 C52 101 47.6 101 43.6 98.4 C42.8 103 44 107.6 46.4 109.8 C51 110.4 56 110.4 59.2 110.4 L59.2 108 Z',-60],
+   ['M38.6 69 C39.2 76 40 83 42 90 C40.4 87 39 80 38.6 69 Z',-30]]
+};
 const LVC=['','var(--red)','var(--orange)','var(--yellow)'];
+const fibId=(id,a)=>`${id}-f${String(a).replace('-','m')}`;
 function bodySVG(back,R,hit){
-  const side=back?'back':'front',id='bd'+side,M=MUS[side];
-  let glow='',mus='';
-  for(const p in M){const lv=recLv(R[p]);
-    if(lv){glow+=`<g class="glow ${hit.has(p)?'now':''}" fill="${LVC[lv]}" filter="url(#${id}-blur)">${M[p]}</g>`;
-      mus+=`<g class="m on" data-p="${p}"><g style="--lc:${LVC[lv]}" fill="url(#${id}-g${lv})">${M[p].replace(/<path /g,`<path style="fill:url(#${id}-g${lv})" `)}</g></g>`}
-    else mus+=`<g class="m" data-p="${p}">${M[p]}</g>`;
+  const side=back?'back':'front',id='bd'+side,M=MF[side],angles=new Set();
+  const mus=(list,fill,p)=>list.map(([d,a,nm])=>[[d,a],[mir(d),-a]].map(([dd,aa])=>{angles.add(aa);
+    return `<path class="mu" d="${dd}" fill="${fill}"${nm?` data-n="${nm}"`:''}/><path class="fb" d="${dd}" fill="url(#${fibId(id,aa)})"/>`}).join('')).join('');
+  let glow='',body=`<g>${mus(MN[side],`url(#${id}-n)`)}</g>`;
+  for(const p in M){const lv=recLv(R[p]),paths=M[p].map(([d])=>`<path d="${d}"/><path d="${mir(d)}"/>`).join('');
+    if(lv)glow+=`<g class="glow ${hit.has(p)?'now':''}" fill="${LVC[lv]}" filter="url(#${id}-blur)">${paths}</g>`;
+    body+=`<g class="m ${lv?'on':''}" data-p="${p}">${mus(M[p],`url(#${id}-${lv?'g'+lv:'n'})`,p)}</g>`;
   }
-  const grad=[1,2,3].map(l=>`<linearGradient id="${id}-g${l}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${LVC[l]};stop-opacity:.78"/><stop offset="1" style="stop-color:${LVC[l]}"/></linearGradient>`).join('');
+  const st=(o,c)=>`<stop offset="${o}" style="stop-color:${c}"/>`;
+  const rg=(gid,a,b,c)=>`<radialGradient id="${gid}" cx=".36" cy=".3" r=".85">${st(0,a)}${st(.55,b)}${st(1,c)}</radialGradient>`;
+  const defs=rg(`${id}-n`,'color-mix(in srgb,var(--text) 4%,var(--card))','color-mix(in srgb,var(--text) 9%,var(--card))','color-mix(in srgb,var(--text) 17%,var(--card))')
+    +[1,2,3].map(l=>rg(`${id}-g${l}`,`color-mix(in srgb,${LVC[l]} 55%,#fff)`,LVC[l],`color-mix(in srgb,${LVC[l]} 72%,#000)`)).join('')
+    +[...angles].map(a=>`<pattern id="${fibId(id,a)}" width="1.3" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(${a})"><path d="M.65 0V4" style="stroke:var(--card);stroke-width:.28;stroke-opacity:.55"/></pattern>`).join('');
   return `<svg class="body-svg" viewBox="0 0 120 250" role="img" aria-label="${back?'뒷면':'앞면'} 근육 회복 상태">
-    <defs>${grad}<filter id="${id}-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.5"/></filter>
-    <clipPath id="${id}-clip"><ellipse cx="60" cy="17" rx="11" ry="13"/><path d="${SIL}"/></clipPath></defs>
-    <ellipse cx="60" cy="247" rx="26" ry="2.6" style="fill:color-mix(in srgb,var(--text) 7%,transparent)"/>
-    ${glow}
-    <ellipse class="sil" cx="60" cy="17" rx="11" ry="13"/><path class="sil" d="${SIL}"/>
-    <g clip-path="url(#${id}-clip)"><g class="nz">${NZ[side]}</g>${mus}</g>
+    <defs>${defs}<filter id="${id}-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+    <ellipse cx="60" cy="247" rx="26" ry="2.6" style="fill:color-mix(in srgb,var(--text) 8%,transparent)"/>
+    ${glow}<path class="sil" d="${SIL}"/><ellipse class="mu" cx="60" cy="17" rx="11" ry="13" fill="url(#${id}-n)"/>${body}
   </svg>`;
 }
+// 근육 꾹 누르기 → 데미지(피로) % 표시
+let lpT=null,lpPos=null,lpG=null,tipT=null;
+function showMuscleTip(g,nm,x,y){
+  const p=g.dataset.p,r=recovery(p),dmg=r?100-r.pct:0,c=r&&r.pct<100?recColor(r):'var(--green)';
+  let el=document.getElementById('mtip');if(!el){el=document.createElement('div');el.id='mtip';document.body.appendChild(el)}
+  el.innerHTML=`<div class="mt-h"><i class="dot" style="--c:var(--c-${p})"></i>${p}</div>${nm?`<div class="mt-n">${nm}</div>`:''}
+    <div class="mt-v" style="color:${dmg?c:'var(--text)'}">${dmg}<small>%</small><span>데미지</span></div>
+    <div class="mt-bar"><i style="width:${dmg}%;background:${c}"></i></div>
+    <div class="mt-s">${!r?'아직 기록이 없어요':r.pct>=100?'회복 완료 · 운동해도 좋아요':`회복 ${r.pct}% · ${leftText(r.left)} 남음`}</div>`;
+  const w=170;el.style.left=Math.min(innerWidth-w/2-8,Math.max(w/2+8,x))+'px';el.style.top=Math.max(150,y-18)+'px';
+  clearTimeout(tipT);el.classList.add('show');g.classList.add('press');lpG=g;navigator.vibrate?.(8);
+}
+function hideMuscleTip(delay){clearTimeout(tipT);tipT=setTimeout(()=>{document.getElementById('mtip')?.classList.remove('show');lpG?.classList.remove('press');lpG=null},delay)}
+document.addEventListener('pointerdown',e=>{
+  const g=e.target.closest?.('.body-svg .m');if(!g)return;
+  const nm=e.target.dataset?.n||'',x=e.clientX,y=e.clientY;lpPos=[x,y];clearTimeout(lpT);
+  lpT=setTimeout(()=>{lpT=null;showMuscleTip(g,nm,x,y)},380);
+});
+document.addEventListener('pointermove',e=>{if(lpT&&lpPos&&Math.hypot(e.clientX-lpPos[0],e.clientY-lpPos[1])>10){clearTimeout(lpT);lpT=null}});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{clearTimeout(lpT);lpT=null;if(lpG)hideMuscleTip(1600)}));
+document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.body-svg'))e.preventDefault()});
+
 function ring(r){
   const p=r?r.pct:100,c=2*Math.PI*20;
   return `<div class="ring"><svg viewBox="0 0 46 46"><circle class="bg" cx="23" cy="23" r="20"/><circle cx="23" cy="23" r="20" stroke="${recColor(r)}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p/100)}"/></svg><b>${r?p+'%':'–'}</b></div>`;
@@ -894,7 +968,7 @@ function recoveryHTML(){
   h+=hit.size?`<div class="today-hit">${[...hit].map(p=>`<span class="pill"><i class="dot" style="--c:var(--c-${p})"></i>${p} ${R[p].sets}세트</span>`).join('')}</div>`
     :`<div class="sub" style="margin-top:4px">운동을 기록하면 자극한 부위와 회복 상태가 여기에 표시돼요</div>`;
   h+=`<div class="body-wrap"><figure>${bodySVG(false,R,hit)}<figcaption>FRONT</figcaption></figure><figure>${bodySVG(true,R,hit)}<figcaption>BACK</figcaption></figure></div>
-    <div class="rlegend"><span>회복 필요</span><span class="bar"></span><span>회복 완료</span></div></div>`;
+    <div class="sub" style="text-align:center;font-size:11.5px;margin-top:10px">근육을 꾹 누르면 데미지를 볼 수 있어요</div><div class="rlegend"><span>회복 필요</span><span class="bar"></span><span>회복 완료</span></div></div>`;
   h+=`<div class="label">부위별 회복</div><div class="card">`;
   for(const p of PARTS){const r=R[p];
     const left=!r?'아직 이 부위 기록이 없어요':r.pct>=100?`${daysBetween(r.date,t)===0?'오늘':daysBetween(r.date,t)+'일 전'} 운동 · 지금 운동해도 좋아요`:`${leftText(r.left)} 남음 · ${readyText(r.ready)} 회복`;
