@@ -272,7 +272,7 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 .bv-v{position:absolute;inset:0}
 .bv-v{will-change:opacity,transform}
 .bv-v img,.bv-v canvas{position:absolute;top:0;left:50%;height:100%;width:auto;aspect-ratio:330/824;transform:translateX(-50%);pointer-events:none}
-.bv-v canvas{mix-blend-mode:hard-light;opacity:.88;filter:blur(.4px)}
+.bv-v canvas{mix-blend-mode:hard-light;opacity:.45;filter:blur(.6px)}
 .b3d-rot{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:22px;background:var(--blue);color:#fff;font-size:14px;font-weight:600}
 .b3d-rot .ic{width:20px;height:20px;stroke-width:2.2}
 .b3d-over{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .15s}
@@ -879,9 +879,9 @@ function readyText(ms){
   const dd=g===0?'오늘':g===-1?'내일':g===-2?'모레':`${r.getMonth()+1}/${r.getDate()}`;
   const h=r.getHours();return `${dd} ${h<12?'오전':'오후'} ${h%12||12}시쯤`;
 }
-// ---------- 회복 몸 그림: 근육 사진 앞·뒤를 돌려 보기 ----------
-const BV_VIEWS=['front','back'];
-// 근육 목록 [이름, 부위, cx, cy, rx, ry, 회전°] — 사진(330×824) 기준, 좌우 대칭. 실제 칠하는 모양은 body/*-map.png (근육 홈을 따라 나눈 지도)
+// ---------- 회복 몸 그림: 근육 사진 4방향(앞·오른쪽·뒤·왼쪽) ----------
+const BV_VIEWS=['front','right','back','left'];   // 좌우로 밀면 360°, 버튼은 앞↔뒤
+// 근육 목록 [이름, 부위, cx, cy, rx, ry, 회전°] — 사진(330×824) 기준, 앞·뒤 좌우 대칭, 왼쪽은 오른쪽을 뒤집어 사용. 실제 칠하는 모양은 body/*-map.png (근육 홈을 따라 나눈 지도)
 const BV_BASE={
   front:[['승모근','등',121,136,22,8,24],['윗가슴','가슴',133,172,29,15,8],['아랫가슴','가슴',131,197,31,17,-4],
     ['전면 삼각근','어깨',84,176,17,31,16],['측면 삼각근','어깨',67,182,11,29,12],
@@ -892,10 +892,22 @@ const BV_BASE={
     ['후면 삼각근','어깨',80,177,17,25,20],
     ['중둔근','하체',104,330,14,15,0],['대둔근','하체',135,362,33,37,0],['대퇴이두근','하체',112,472,17,64,6],['반건양근','하체',140,472,15,62,-4],
     ['비복근 외측','하체',108,625,15,42,5],['비복근 내측','하체',135,627,15,45,-5],['가자미근','하체',121,690,14,30,0],
-    ['삼두근','팔',62,247,16,38,10],['전완','팔',47,335,15,45,14]]
+    ['삼두근','팔',62,247,16,38,10],['전완','팔',47,335,15,45,14]],
+  right:[['광배근','등',126,240,15,45,4],
+    ['대흉근','가슴',205,195,22,30,0],
+    ['대둔근','하체',125,378,26,40,0],
+    ['대퇴사두','하체',180,475,24,70,-6],
+    ['햄스트링','하체',133,485,16,62,4],
+    ['비복근','하체',118,642,17,45,4],
+    ['전경골근','하체',158,650,9,50,-3],
+    ['측면 삼각근','어깨',148,178,30,34,0],
+    ['삼두근','팔',150,258,15,38,-4],
+    ['이두근','팔',183,255,13,34,-6],
+    ['전완','팔',183,350,15,45,-14]]
 };
 const flipM=m=>[m[0],m[1],330-m[2],m[3],m[4],m[5],-m[6]];
-const BV_MUS={front:[...BV_BASE.front,...BV_BASE.front.map(flipM)],back:[...BV_BASE.back,...BV_BASE.back.map(flipM)]};
+const BV_MUS={front:[...BV_BASE.front,...BV_BASE.front.map(flipM)],back:[...BV_BASE.back,...BV_BASE.back.map(flipM)],
+  right:BV_BASE.right,left:BV_BASE.right.map(flipM)};
 const LVC=['','--red','--orange','--yellow'];
 // 근육 지도(사진과 같은 크기, 픽셀값 = 근육번호×8) 불러오기
 const BV_MAP={};
@@ -921,14 +933,14 @@ function bvPaint(){
       d[i*4]=hot?Math.min(255,c[0]+60):c[0];d[i*4+1]=hot?Math.min(255,c[1]+60):c[1];d[i*4+2]=hot?Math.min(255,c[2]+60):c[2];d[i*4+3]=255}
     x.putImageData(img,0,0)}
 }
-// 앞↔뒤 전환: 돌아가는 쪽으로 살짝 밀리고 좁아지며 겹쳐 바뀜
+// 90°마다 다음 사진으로: 돌아가는 쪽으로 살짝 밀리고 좁아지며 겹쳐 바뀜
 function bvShow(){
-  const a=((bvAngle%360)+360)%360,t=a<=180?a/180:(360-a)/180,s=Math.sin(t*Math.PI),dir=a<=180?1:-1;
+  const a=((bvAngle%360)+360)%360,i=Math.floor(a/90)%4,t=(a-i*90)/90,s=Math.sin(t*Math.PI);
   const fade=x=>{x=Math.min(1,Math.max(0,(x-.3)/.4));return x*x*(3-2*x)},o=fade(t);
-  const [f,b]=document.querySelectorAll('.bv-v');if(!f)return;
-  f.style.opacity=1-o;b.style.opacity=o;
-  f.style.transform=`translateX(${dir*t*10}px) scaleX(${1-.22*s})`;
-  b.style.transform=`translateX(${-dir*(1-t)*10}px) scaleX(${1-.22*s})`;
+  document.querySelectorAll('.bv-v').forEach((v,k)=>{
+    if(k===i){v.style.opacity=1-o;v.style.transform=`translateX(${t*10}px) scaleX(${1-.18*s})`}
+    else if(k===(i+1)%4){v.style.opacity=o;v.style.transform=`translateX(${-(1-t)*10}px) scaleX(${1-.18*s})`}
+    else{v.style.opacity=0}});
 }
 function bvTo(target,ms=420){const from=bvAngle,t0=performance.now();cancelAnimationFrame(bvAnim);
   const step=now=>{const k=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-k,3);bvAngle=from+(target-from)*e;bvShow();if(k<1)bvAnim=requestAnimationFrame(step);else bvAnim=null};
@@ -936,7 +948,7 @@ function bvTo(target,ms=420){const from=bvAngle,t0=performance.now();cancelAnima
 const bvRotate=()=>bvTo(Math.round(bvAngle/180)*180+180,520);
 // 손가락 아래 근육 (지도에서 바로 읽음)
 function bvPick(box,x,y){
-  const v=Math.round(bvAngle/180)%2?'back':'front',cv=box.querySelector(`.bv-v[data-view="${v}"] canvas`),m=BV_MAP[v];if(!cv||!m)return null;
+  const v=BV_VIEWS[((Math.round(bvAngle/90)%4)+4)%4],cv=box.querySelector(`.bv-v[data-view="${v}"] canvas`),m=BV_MAP[v];if(!cv||!m)return null;
   const r=cv.getBoundingClientRect(),ix=Math.floor((x-r.left)/r.width*330),iy=Math.floor((y-r.top)/r.height*824);
   if(ix<0||iy<0||ix>=330||iy>=824)return null;
   const k=m[iy*330+ix],mu=k&&BV_MUS[v][k-1];return mu?{nm:mu[0],p:mu[1],v}:null;
@@ -959,8 +971,8 @@ function bvBind(box){
     lp=setTimeout(()=>{if(!down||down.rot)return;const m=bvPick(box,down.x,down.y);if(m)shown=bodyCallout(box,down.x,down.y,m)},380)});
   box.addEventListener('pointermove',e=>{if(!down||shown)return;const dx=e.clientX-down.x;
     if(!down.rot&&Math.abs(dx)>6){down.rot=true;clearTimeout(lp);hideMuscleTip(0);try{box.setPointerCapture(e.pointerId)}catch(_){}}
-    if(down.rot){const now=performance.now();down.vel=(e.clientX-down.lx)/Math.max(1,now-down.lt);down.lx=e.clientX;down.lt=now;bvAngle=down.a+dx*.9;bvShow()}});
-  const up=()=>{clearTimeout(lp);if(down?.rot){const proj=bvAngle+down.vel*140;bvTo(Math.round(proj/180)*180,380)}down=null};
+    if(down.rot){const now=performance.now();down.vel=(e.clientX-down.lx)/Math.max(1,now-down.lt);down.lx=e.clientX;down.lt=now;bvAngle=down.a+dx*.6;bvShow()}});
+  const up=()=>{clearTimeout(lp);if(down?.rot){const proj=bvAngle+down.vel*140;bvTo(Math.round(proj/90)*90,380)}down=null};
   box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
   box.addEventListener('contextmenu',e=>e.preventDefault());
 }
