@@ -253,11 +253,37 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 .set-row:first-of-type{border-top:0}
 .set-row .seg{width:190px;margin:0}
 .set-row input{width:110px;text-align:right}
+/* 회복 탭 */
+.body-wrap{display:flex;justify-content:center;gap:18px;margin:4px 0 6px}
+.body-wrap figure{margin:0;text-align:center}
+.body-wrap figcaption{font-size:12px;color:var(--sub);margin-top:4px}
+.body-svg{width:118px;height:auto;display:block}
+.body-svg .b{fill:var(--fill2)}
+.body-svg .m{fill:var(--fill);stroke:var(--card);stroke-width:1.2;transition:fill .3s}
+.body-svg .m.lv1{fill:var(--red)}.body-svg .m.lv2{fill:var(--orange)}.body-svg .m.lv3{fill:var(--yellow)}
+.body-svg .m.now{animation:hitpulse 2.4s ease-in-out infinite}
+@keyframes hitpulse{50%{opacity:.6}}
+.rlegend{display:flex;justify-content:center;gap:12px;font-size:12px;color:var(--sub);flex-wrap:wrap}
+.rlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
+.today-hit{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.rrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:.5px solid var(--sep)}
+.rrow:first-child{border-top:0;padding-top:2px}.rrow:last-child{padding-bottom:2px}
+.ring{width:46px;height:46px;flex:none;position:relative}
+.ring svg{width:46px;height:46px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .bg{stroke:var(--fill)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.rrow .nm{font-weight:600;font-size:16px}
+.rrow .info{flex:1;min-width:0}
+.rrow .left{font-size:13px;color:var(--sub);margin-top:2px}
+.rrow .st{font-size:13px;font-weight:600;text-align:right;white-space:nowrap}
 </style>
 <!-- USER-THEME:START -->
 <style id="user-theme">
+:root .pg{font-size:27px}
+:root h1{font-size:27px}
 </style>
-<script id="user-theme-data" type="application/json">{}</script>
+<script id="user-theme-data" type="application/json">{"rules":[{"sel":".pg","mode":"all","props":{"font-size":"27px"}},{"sel":"h1","mode":"all","props":{"font-size":"27px"}}]}</script>
 <!-- USER-THEME:END -->
 </head>
 <body>
@@ -290,9 +316,10 @@ const TABDEF={
   workout:{label:'운동',icon:'<svg class="ic" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>'},
   cal:{label:'달력',icon:'<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'},
   food:{label:'식단',icon:'<svg class="ic" viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M9 3v6M17 21V3c-2.2 1.2-3 4-3 7.5V13h3"/></svg>'},
+  recovery:{label:'회복',icon:'<svg class="ic" viewBox="0 0 24 24"><path d="M3 12h4l2.5-5.5 4 11 2.5-5.5H21"/></svg>'},
   stats:{label:'기록',icon:'<svg class="ic" viewBox="0 0 24 24"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"/></svg>',fixed:true}  // 설정이 있어서 끌 수 없음
 };
-const DEFAULT_TABS=['workout','cal','food','stats'];
+const DEFAULT_TABS=['workout','recovery','cal','food','stats'];
 const _i=d=>`<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
 const ICONSET={
   dumbbell:_i('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'),
@@ -360,7 +387,9 @@ function blank(){return{schema:SCHEMA,days:{},customEx:{},customFoods:[],setting
 // 저장된 탭 설정 정리: 모르는 탭 제거, 새로 생긴 탭 추가, 기록 탭은 항상 표시
 function tabsCfg(){
   let t=(db.settings.tabs||[]).filter(x=>TABDEF[x.id]);
-  for(const id of DEFAULT_TABS)if(!t.some(x=>x.id===id))t.push({id,on:true});
+  DEFAULT_TABS.forEach((id,i)=>{if(t.some(x=>x.id===id))return;
+    const prev=DEFAULT_TABS.slice(0,i).reverse().find(p=>t.some(x=>x.id===p));
+    t.splice(prev?t.findIndex(x=>x.id===prev)+1:0,0,{id,on:true})});
   t.forEach(x=>{if(TABDEF[x.id].fixed)x.on=true});
   return db.settings.tabs=t;
 }
@@ -477,7 +506,7 @@ function render(){
   const vt=visibleTabs();if(!vt.includes(tab))tab=vt[0];
   renderHeader();
   const m=document.getElementById('main');
-  m.innerHTML=tab==='workout'?'<h1 class="pg">운동</h1>'+workoutHTML():tab==='food'?foodHTML():tab==='cal'?calHTML():statsHTML();
+  m.innerHTML=tab==='workout'?'<h1 class="pg">운동</h1>'+workoutHTML():tab==='food'?foodHTML():tab==='cal'?calHTML():tab==='recovery'?recoveryHTML():statsHTML();
   m.querySelectorAll?.('textarea.memo').forEach(t=>{if(t.value)t.style.height=t.scrollHeight+'px'});
 }
 
@@ -775,6 +804,86 @@ function weekHTML(){
   h+=`<div class="ttl" style="margin:18px 0 0;font-size:15px">요약</div><ul class="ins">${ins.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
   return h;
 }
+// ---------- 회복 ----------
+// 부위별 기본 회복 시간(시간). 세트 수·강도(힘듦/실패)에 따라 늘거나 줄어드는 추정치.
+const REC_BASE={가슴:48,등:48,어깨:48,팔:36,하체:72};
+function workTime(date){const s=day(date).session;if(s?.end)return s.end;if(s?.start)return s.start;const d=parse(date);d.setHours(19);return +d}
+function recovery(part,now=Date.now()){
+  const t=today();
+  const ds=Object.keys(db.days).filter(d=>d<=t).sort().reverse();
+  for(const d of ds){
+    const ws=day(d).workouts.filter(w=>w.part===part);
+    const ss=ws.flatMap(doneSets);if(!ss.length)continue;
+    const hard=ss.filter(x=>x.feel==='힘듦'||x.feel==='실패').length;
+    const need=REC_BASE[part]*Math.min(1.4,Math.max(.8,.75+ss.length*.05))*(1+Math.min(.2,hard*.04));
+    const at=Math.min(workTime(d),now),gone=(now-at)/36e5;
+    const pct=Math.max(0,Math.min(100,Math.round(gone/need*100)));
+    return{date:d,sets:ss.length,ex:ws.filter(w=>doneSets(w).length).length,need,left:Math.max(0,need-gone),pct,ready:at+need*36e5};
+  }
+  return null;
+}
+const recLv=r=>!r||r.pct>=100?0:r.pct<40?1:r.pct<80?2:3;
+const recColor=r=>['var(--green)','var(--red)','var(--orange)','var(--yellow)'][recLv(r)];
+const recState=r=>!r?'기록 없음':r.pct>=100?'회복 완료':r.pct<40?'회복 필요':r.pct<80?'회복 중':'거의 회복';
+function leftText(h){if(h<1)return '1시간 이내';const d=Math.floor(h/24),hh=Math.round(h%24);return d?`${d}일${hh?` ${hh}시간`:''}`:`${Math.ceil(h)}시간`}
+function readyText(ms){
+  const r=new Date(ms),g=daysBetween(ymd(r),today());
+  const dd=g===0?'오늘':g===-1?'내일':g===-2?'모레':`${r.getMonth()+1}/${r.getDate()}`;
+  const h=r.getHours();return `${dd} ${h<12?'오전':'오후'} ${h%12||12}시쯤`;
+}
+// 앞·뒤 몸 그림. data-p 가 있는 부분이 근육(부위별로 색칠)
+function bodySVG(back,R,hit){
+  const m=(p,shape)=>`<g class="m ${['','lv1','lv2','lv3'][recLv(R[p])]} ${hit.has(p)?'now':''}" data-p="${p}">${shape}</g>`;
+  const both=(fn)=>fn(1)+fn(-1);           // 좌우 대칭
+  const X=(x,k)=>60+(x-60)*k;
+  const base=`<g class="b"><circle cx="60" cy="19" r="13"/><rect x="53.5" y="30" width="13" height="10" rx="4"/>
+    <path d="M37 44Q60 37 83 44L81 112Q60 118 39 112Z"/><path d="M39 108H81L84 128Q60 134 36 128Z"/>
+    ${both(k=>`<circle cx="${X(21.5,k)}" cy="128" r="5"/><rect x="${X(k>0?44:76,1)-5}" y="174" width="10" height="10" rx="5"/><ellipse cx="${X(47,k)}" cy="236" rx="7.5" ry="4.5"/>`)}</g>`;
+  const arms=both(k=>`<ellipse cx="${X(28,k)}" cy="76" rx="7" ry="16" transform="rotate(${8*k} ${X(28,k)} 76)"/><ellipse cx="${X(23.5,k)}" cy="106" rx="5.8" ry="15" transform="rotate(${6*k} ${X(23.5,k)} 106)"/>`);
+  const delts=both(k=>`<ellipse cx="${X(33,k)}" cy="50" rx="9.5" ry="10.5"/>`);
+  const calves=both(k=>`<ellipse cx="${X(47.5,k)}" cy="208" rx="7.5" ry="23"/>`);
+  let mus;
+  if(!back){
+    mus=m('가슴',both(k=>`<path d="M${X(41,k)} 50Q${X(51,k)} 44 ${X(59,k)} 47V70Q${X(48,k)} 75 ${X(40,k)} 67Z"/>`))
+      +m('어깨',delts)+m('팔',arms)
+      +`<g class="b" style="opacity:.6">${both(k=>`<rect x="${k>0?46.5:61}" y="74" width="12.5" height="9" rx="3"/><rect x="${k>0?46.5:61}" y="85" width="12.5" height="9" rx="3"/><rect x="${k>0?47:61}" y="96" width="12" height="9" rx="3"/>`)}</g>`
+      +m('하체',both(k=>`<path d="M${X(38,k)} 128Q${X(49,k)} 122 ${X(59,k)} 130L${X(57,k)} 170Q${X(48,k)} 178 ${X(40,k)} 170Z"/>`)+calves);
+  }else{
+    mus=m('등',`<path d="M44 43Q60 37 76 43L79 62Q60 70 41 62Z"/>`+both(k=>`<path d="M${X(41,k)} 65Q${X(50,k)} 70 ${X(58.5,k)} 71L${X(57,k)} 102Q${X(47,k)} 98 ${X(43,k)} 88Z"/>`))
+      +m('어깨',delts)+m('팔',arms)
+      +m('하체',both(k=>`<ellipse cx="${X(50,k)}" cy="121" rx="10.5" ry="9"/><path d="M${X(39,k)} 132Q${X(49,k)} 128 ${X(58.5,k)} 133L${X(57,k)} 170Q${X(48,k)} 177 ${X(41,k)} 170Z"/>`)+calves);
+  }
+  return `<svg class="body-svg" viewBox="0 0 120 246" role="img" aria-label="${back?'뒷면':'앞면'}">${base}${mus}</svg>`;
+}
+function ring(r){
+  const p=r?r.pct:100,c=2*Math.PI*20;
+  return `<div class="ring"><svg viewBox="0 0 46 46"><circle class="bg" cx="23" cy="23" r="20"/><circle cx="23" cy="23" r="20" stroke="${recColor(r)}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p/100)}"/></svg><b>${r?p+'%':'–'}</b></div>`;
+}
+function recoveryHTML(){
+  const R={};PARTS.forEach(p=>R[p]=recovery(p));
+  const t=today(),hit=new Set(PARTS.filter(p=>R[p]?.date===t));
+  let h=h1('회복');
+  h+=`<div class="card"><div class="ttl" style="margin:0">${hit.size?'오늘 자극한 부위':'오늘은 아직 운동 기록이 없어요'}</div>`;
+  h+=hit.size?`<div class="today-hit">${[...hit].map(p=>`<span class="pill"><i class="dot" style="--c:var(--c-${p})"></i>${p} ${R[p].sets}세트</span>`).join('')}</div>`
+    :`<div class="sub" style="margin-top:4px">운동을 기록하면 자극한 부위와 회복 상태가 여기에 표시돼요</div>`;
+  h+=`<div class="body-wrap"><figure>${bodySVG(false,R,hit)}<figcaption>앞</figcaption></figure><figure>${bodySVG(true,R,hit)}<figcaption>뒤</figcaption></figure></div>
+    <div class="rlegend"><span><i style="background:var(--red)"></i>회복 필요</span><span><i style="background:var(--orange)"></i>회복 중</span><span><i style="background:var(--yellow)"></i>거의 회복</span><span><i style="background:var(--fill)"></i>회복 완료</span></div></div>`;
+  h+=`<div class="label">부위별 회복</div><div class="card">`;
+  for(const p of PARTS){const r=R[p];
+    const left=!r?'아직 이 부위 기록이 없어요':r.pct>=100?`${daysBetween(r.date,t)===0?'오늘':daysBetween(r.date,t)+'일 전'} 운동 · 지금 운동해도 좋아요`:`${leftText(r.left)} 남음 · ${readyText(r.ready)} 회복`;
+    h+=`<div class="rrow">${ring(r)}<div class="info"><div class="nm"><span class="ptag" style="--c:var(--c-${p})">${p}</span></div>
+      <div class="left">${left}</div>${r?`<div class="left">마지막 ${md(r.date)} · ${r.ex}종목 ${r.sets}세트</div>`:''}</div>
+      <div class="st" style="color:${r&&r.pct<100?recColor(r):'var(--sub)'}">${recState(r)}</div></div>`;
+  }
+  h+=`</div>`;
+  const ok=PARTS.filter(p=>!R[p]||R[p].pct>=100);
+  if(ok.length)h+=`<div class="card"><div class="ttl" style="margin:0">지금 운동하기 좋은 부위</div><div class="today-hit">${ok.map(pill).join('')}</div></div>`;
+  h+=`<div class="sub" style="text-align:center;margin:6px 16px 0">세트 수와 강도(힘듦·실패)로 계산한 추정치예요. 컨디션에 맞춰 참고하세요.</div>`;
+  return h;
+}
+// 회복 탭을 보고 있으면 1분마다 시간·퍼센트 갱신
+setInterval(()=>{if(tab==='recovery'&&!document.querySelector('.sheet.open'))render()},60000);
+
 function statsHTML(){
   const t=today();
   let h=h1("기록")+weekHTML()+`<div class="card"><div class="ttl">부위별 마지막 운동</div><div class="partlast" style="margin-top:10px">`;
