@@ -878,8 +878,8 @@ function readyText(ms){
   const dd=g===0?'오늘':g===-1?'내일':g===-2?'모레':`${r.getMonth()+1}/${r.getDate()}`;
   const h=r.getHours();return `${dd} ${h<12?'오전':'오후'} ${h%12||12}시쯤`;
 }
-// ---------- 회복 몸 그림: 근육 사진으로 만든 360° 회전 장면(body/spin.*) ----------
-// spin.webp = 회전 장면 N장(7.5°마다), spin-map.webp = 같은 장면의 근육 지도(픽셀값 = 근육번호×6), spin.json = 근육 목록
+// ---------- 회복 몸 그림: 근육 사진 앞·뒤 (버튼으로 전환) ----------
+// spin.webp = 앞·뒤 사진, spin-map.webp = 같은 크기의 근육 지도(픽셀값 = 근육번호×6), spin.json = 근육 목록
 let SPIN=null;
 const spinLoad=(async()=>{try{
   const meta=await (await fetch('body/spin.json')).json();
@@ -923,7 +923,7 @@ function bvShow(force){
 function bvTo(target,ms=420){const from=bvAngle,t0=performance.now();cancelAnimationFrame(bvAnim);
   const step=now=>{const k=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-k,3);bvAngle=from+(target-from)*e;bvShow();if(k<1)bvAnim=requestAnimationFrame(step);else bvAnim=null};
   bvAnim=requestAnimationFrame(step)}
-const bvRotate=()=>bvTo(Math.round(bvAngle/180)*180+180,600);   // 버튼: 앞↔뒤
+const bvRotate=()=>{bvAngle=bvAngle?0:180;bvShow()};   // 버튼: 앞↔뒤
 function bvPick(box,x,y){            // 손가락 아래 근육
   if(!SPIN||bvFrame<0)return null;
   const cv=box.querySelector('.bv-photo'),r=cv.getBoundingClientRect(),ix=Math.floor((x-r.left)/r.width*330),iy=Math.floor((y-r.top)/r.height*824);
@@ -947,10 +947,8 @@ function bvBind(box){
   box.addEventListener('pointerdown',e=>{cancelAnimationFrame(bvAnim);down={x:e.clientX,y:e.clientY,a:bvAngle,rot:false,lx:e.clientX,lt:performance.now(),vel:0};shown=false;clearTimeout(lp);
     lp=setTimeout(()=>{if(!down||down.rot)return;const m=bvPick(box,down.x,down.y);if(m)shown=bodyCallout(box,down.x,down.y,m)},380)});
   box.addEventListener('pointermove',e=>{if(!down||shown)return;const dx=e.clientX-down.x;
-    if(!down.rot&&Math.abs(dx)>6){down.rot=true;clearTimeout(lp);hideMuscleTip(0);try{box.setPointerCapture(e.pointerId)}catch(_){}}
-    if(down.rot){const now=performance.now();down.vel=(e.clientX-down.lx)/Math.max(1,now-down.lt);down.lx=e.clientX;down.lt=now;bvAngle=down.a+dx*.9;bvShow()}});
-  // 손을 떼면 밀던 속도로 조금 더 돌다가 멈춤 (멈추는 각도는 자유)
-  const up=()=>{clearTimeout(lp);if(down?.rot&&Math.abs(down.vel)>.05){bvTo(bvAngle+down.vel*260,700)}down=null};
+    if(!down.rot&&Math.hypot(dx,e.clientY-down.y)>8){down.rot=true;clearTimeout(lp)}});
+  const up=()=>{clearTimeout(lp);down=null};
   box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
   box.addEventListener('contextmenu',e=>e.preventDefault());
 }
