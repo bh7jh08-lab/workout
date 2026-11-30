@@ -1,5 +1,5 @@
-const CACHE = 'fitlog-v13';
-const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'body/front.webp', 'body/right.webp', 'body/back.webp', 'body/left.webp', 'body/front-map.png', 'body/right-map.png', 'body/back-map.png', 'body/left-map.png'];
+const CACHE = 'fitlog-v14';
+const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'body/spin.webp', 'body/spin-map.webp', 'body/spin.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // 항상 최신 버전을 먼저 받아오고(브라우저 캐시 무시), 오프라인이면 저장된 버전 사용
