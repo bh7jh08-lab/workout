@@ -60,5 +60,18 @@ for view,mus in MUS.items():
         if not edge and len(nb)==1 and len(comp)<=120:
             k=nb.pop()
             for y,x in comp: lab[y,x]=k
+    # 같은 부위 안의 근육 사이 홈은 메움 (부위별 닫기, 반경 2)
+    parts={}
+    for k in np.unique(lab[lab>0]): parts.setdefault(mus[k-1][1],[]).append(k)
+    for p,ks in parts.items():
+        pm=np.isin(lab,ks); cl=ero(dil(pm,2),2)&body&(lab==0)
+        if cl.any():
+            near=lab.copy()
+            for _ in range(3):
+                g=near.copy()
+                for dy,dx in ((1,0),(-1,0),(0,1),(0,-1)):
+                    sh=np.roll(np.roll(near,dy,0),dx,1); t=(g==0)&np.isin(sh,ks); g[t]=sh[t]
+                near=g
+            lab[cl]=near[cl]
     Image.fromarray((lab*8).astype(np.uint8)).save(D+view+'-map.png',optimize=True)
     print(view,(lab>0).sum(),len(np.unique(lab))-1,'/',n)
