@@ -97,6 +97,7 @@ nav.tabs button:active{opacity:1}
 .ex-head .fold .ic{width:18px;height:18px;transition:transform .2s}
 .ex-head .fold.open .ic{transform:rotate(90deg)}
 .card.folded .ex-head{margin-bottom:2px}
+.set-g .unit{font-size:inherit;color:var(--blue);font-weight:600}
 .fold-sum{display:block;width:100%;text-align:left;font-size:14px;color:var(--sub);padding:2px 0 0}
 .ptag{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
 .ex-head .nm{flex:1;font-size:17px;font-weight:600;text-align:left}
@@ -609,6 +610,8 @@ function addPicked(P){
   save();return P.sel.length;
 }
 // 운동 하나의 카드 (세트 입력)
+// 파운드 ↔ kg (저장은 항상 kg)
+const LB=0.45359237,toLb=kg=>kg===''||kg==null?'':String(Math.round(kg/LB*10)/10),fromLb=lb=>lb===''?'':String(Math.round(lb*LB*100)/100);
 function exCardHTML(w){
   let h='';
   const head=`<div class="ex-head"><span class="ptag" style="--c:var(--c-${w.part})">${w.part}</span><button class="nm" data-act="rename" data-wid="${w.id}">${esc(w.name)}</button><button class="fold ${w.fold?'':'open'}" data-act="fold" data-wid="${w.id}" aria-label="${w.fold?'펼치기':'접기'}">${IC.r}</button></div>`;
@@ -616,11 +619,11 @@ function exCardHTML(w){
     return `<div class="card folded">${head}<button class="fold-sum" data-act="fold" data-wid="${w.id}">${a.sets?`${a.sets}세트 · 최고 ${setTxt(b)}`:'아직 완료한 세트 없음'}</button></div>`}
     h+=`<div class="card">${head}
      ${guideHTML(w)}
-     <div class="set-g h2"><span>세트</span><span>kg</span><span>회</span><span>메모</span><span>완료</span></div>`;
+     <div class="set-g h2"><span>세트</span><button class="unit" data-act="unit" data-wid="${w.id}">${w.unit==='lb'?'lb ⇄':'kg ⇄'}</button><span>회</span><span>메모</span><span>완료</span></div>`;
     let no=0;
     w.sets.forEach((s,i)=>{const dn=s.done!==false,a=`data-wid="${w.id}" data-si="${i}"`,hasN=s.warm||s.feel||s.note;
       h+=`<div class="set-g ${dn?'':'pend'}"><span class="sn ${s.warm?'w':''}">${s.warm?'W':++no}</span>
-      <input inputmode="decimal" ${a} data-f="w" value="${s.w??''}" placeholder="0">
+      <input inputmode="decimal" ${a} data-f="w" value="${w.unit==='lb'?toLb(s.w):(s.w??'')}" placeholder="0">
       <input inputmode="numeric" ${a} data-f="r" value="${s.r??''}" placeholder="0">
       <button class="nb ${hasN?'has':''}" data-act="snote" ${a} aria-label="세트 메모">${IC.note}</button>
       <button class="ok ${dn?'on':''} ${curDate>today()?'lock':''}" data-act="ok-set" ${a} aria-label="완료">${IC.check}</button>`;
@@ -1074,6 +1077,7 @@ document.addEventListener('click',e=>{
     // 운동
     case'rename':renameExercise(w);break;
     case'fold':w.fold=!w.fold;save();render();break;
+    case'unit':w.unit=w.unit==='lb'?undefined:'lb';if(!w.unit)delete w.unit;save();render();break;
     case'del-ex':if(confirm(`'${w.name}'을(를) 삭제할까요?`)){d.workouts=d.workouts.filter(x=>x!==w);save();render()}break;
     case'add-set':{const l=w.sets[w.sets.length-1]||{w:'',r:''};w.sets.push({w:l.w,r:l.r,done:false});save();render();break}
     case'ok-set':{const i=+b.dataset.si;
@@ -1165,7 +1169,7 @@ document.addEventListener('input',e=>{
     w.memo=t.value;save();t.style.height='auto';t.style.height=t.scrollHeight+'px';
   }else if(t.dataset.wid){
     const w=day(curDate).workouts.find(x=>x.id===t.dataset.wid);if(!w)return;
-    w.sets[+t.dataset.si][t.dataset.f]=t.value.replace(/[^0-9.]/g,'');save();
+    const val=t.value.replace(/[^0-9.]/g,'');w.sets[+t.dataset.si][t.dataset.f]=t.dataset.f==='w'&&w.unit==='lb'?fromLb(val):val;save();   // lb로 입력해도 kg으로 저장
     document.getElementById('sum').innerHTML=summaryHTML();
     document.getElementById('cmp-'+w.id).innerHTML=cmpHTML(w);
   }else if(t.id==='fq'){sheetState.q=t.value;document.getElementById('fsug').innerHTML=foodSugHTML()}
