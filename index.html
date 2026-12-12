@@ -282,8 +282,9 @@ th{color:var(--sub);font-weight:500;font-size:12px}
 /* 회복 탭 */
 .b3d-wrap{position:relative;margin:10px 0 0}
 .b3d{height:440px}
-.bv-v{position:absolute;inset:0}
-.bv-v canvas{position:absolute;top:0;left:50%;height:100%;width:auto;aspect-ratio:330/824;transform:translateX(-50%);pointer-events:none}
+.bv-v{position:absolute;top:0;left:0;right:0;bottom:0}
+.bv-photo,.bv-col{position:absolute;top:0;left:50%;height:440px;width:176px;margin-left:-88px;pointer-events:none}
+.bv-photo{background-repeat:no-repeat;background-size:200% 100%;background-position:0 0}
 .bv-col{mix-blend-mode:hard-light;opacity:.45;filter:blur(.6px)}
 .bv{position:relative;height:100%;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .b3d-rot{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:22px;background:var(--blue);color:#fff;font-size:14px;font-weight:600}
@@ -934,7 +935,7 @@ function spinLabels(f){              // 장면 f 의 근육 지도 (필요할 �
 }
 function mountBody(){
   const el=document.getElementById('b3d');if(!el)return;
-  el.innerHTML=`<div class="bv"><div class="bv-v"><canvas class="bv-photo" width="330" height="824"></canvas><canvas class="bv-col" width="330" height="824"></canvas></div>
+  el.innerHTML=`<div class="bv"><div class="bv-v"><div class="bv-photo" style="background-image:url(body/spin.webp)"></div><canvas class="bv-col" width="330" height="824"></canvas></div>
     <div class="b3d-over"><svg class="b3d-lines"></svg><div class="b3d-lb"></div><i class="b3d-dot"></i></div></div>`;
   bvFrame=-1;bvBind(el.firstElementChild);spinLoad.then(()=>bvShow(true));
 }
@@ -944,7 +945,7 @@ function bvShow(force){
   const f=((Math.round(bvAngle/360*SPIN.n)%SPIN.n)+SPIN.n)%SPIN.n;
   if(f===bvFrame&&!force)return;bvFrame=f;
   const ph=document.querySelector('.bv-photo'),co=document.querySelector('.bv-col');if(!ph)return;
-  const {sx,sy}=spinCell(f),x=ph.getContext('2d');x.clearRect(0,0,330,824);x.drawImage(SPIN.img,sx,sy,SPIN.w,SPIN.h,0,0,330,824);
+  ph.style.backgroundPosition=`${f*100}% 0`;   // 사진은 일반 이미지(스프라이트)로 표시
   // 회복 안 된 근육만 색칠
   if(force||!bvCols){const cs=getComputedStyle(document.documentElement),rgb=v=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=cs.getPropertyValue(v).trim();c.fillRect(0,0,1,1);return c.getImageData(0,0,1,1).data};
     const col=[null,rgb('--red'),rgb('--orange'),rgb('--yellow')],lv={};PARTS.forEach(p=>lv[p]=recLv(recovery(p)));
