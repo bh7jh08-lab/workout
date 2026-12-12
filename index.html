@@ -98,6 +98,10 @@ nav.tabs button:active{opacity:1}
 .ex-head .fold.open .ic{transform:rotate(90deg)}
 .card.folded .ex-head{margin-bottom:2px}
 .set-g .unit{font-size:inherit;color:var(--blue);font-weight:600}
+.trash{margin:0 0 12px;font-size:14px;color:var(--sub)}
+.trash summary{cursor:pointer;padding:6px 4px}
+.tr-r{display:flex;align-items:center;gap:8px;padding:8px 4px;border-top:.5px solid var(--sep)}
+.tr-r .n{flex:1;color:var(--text)}
 #undo{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:rgba(30,30,32,.94);color:#fff;font-size:15px;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s,transform .2s}
 #undo.show{opacity:1;transform:none;pointer-events:auto}
 #undo span{flex:1}
@@ -626,7 +630,8 @@ function keepUndo(msg){
   clearTimeout(undoT);undoT=setTimeout(()=>{el.classList.remove('show');undoSnap=null},3000);
 }
 function doUndo(){
-  if(!undoSnap)return;day(undoSnap.date,true).workouts=JSON.parse(undoSnap.workouts);undoSnap=null;
+  if(!undoSnap)return;const dd=day(undoSnap.date,true);dd.workouts=JSON.parse(undoSnap.workouts);
+  if(dd.trash)dd.trash=dd.trash.filter(t=>!dd.workouts.some(x=>x.id===t.id));undoSnap=null;
   document.getElementById('undo')?.classList.remove('show');save();render();
 }
 function exCardHTML(w){
@@ -667,6 +672,8 @@ function workoutHTML(){
   let h=`<div class="card" id="sum">${summaryHTML()}</div>`;
   for(const w of d.workouts)h+=exCardHTML(w);
   h+=`<button class="btn plain" data-act="open-ex" style="margin-bottom:12px">운동 추가</button>`;
+  if(d.trash?.length)h+=`<details class="trash"><summary>삭제한 운동 ${d.trash.length}개</summary>${d.trash.map(t=>
+    `<div class="tr-r"><span class="ptag" style="--c:var(--c-${t.part})">${t.part}</span><span class="n">${esc(t.name)}</span><span class="sub">${exStats(t).sets}세트</span><button class="link" data-act="restore" data-tid="${t.id}">불러오기</button></div>`).join('')}</details>`;
   h+=curDate>today()?`<div class="plan-note">예정된 운동이에요 · 완료 체크와 운동 종료는 당일에 할 수 있어요</div>`:`<button class="btn end" data-act="finish">운동 종료</button>`;
   h+=`<button class="link" data-act="reset-day" style="display:block;margin:18px auto 0;color:var(--red)">초기화하고 다시 고르기</button>`;
   return h;
@@ -1095,8 +1102,10 @@ document.addEventListener('click',e=>{
     case'rename':renameExercise(w);break;
     case'fold':w.fold=!w.fold;save();render();break;
     case'unit':w.unit=w.unit==='lb'?undefined:'lb';if(!w.unit)delete w.unit;save();render();break;
-    case'del-ex':if(confirm(`'${w.name}'을(를) 삭제할까요?`)){keepUndo(`'${w.name}' 삭제됨`);d.workouts=d.workouts.filter(x=>x!==w);save();render()}break;
+    case'del-ex':if(confirm(`'${w.name}'을(를) 삭제할까요?`)){keepUndo(`'${w.name}' 삭제됨`);d.trash=[w,...(d.trash||[])].slice(0,10);d.workouts=d.workouts.filter(x=>x!==w);save();render()}break;
     case'undo':doUndo();break;
+    case'restore':{const t=(d.trash||[]).find(x=>x.id===b.dataset.tid);if(!t)break;
+      d.trash=d.trash.filter(x=>x!==t);if(!d.workouts.some(x=>x.id===t.id))d.workouts.push(t);save();render();break}
     case'add-set':{const l=w.sets[w.sets.length-1]||{w:'',r:''};w.sets.push({w:l.w,r:l.r,done:false});save();render();break}
     case'ok-set':{const i=+b.dataset.si;
       if(curDate>today()){alert('예정된 운동이에요.\n완료 체크는 그날 당일에 할 수 있어요.');return}
