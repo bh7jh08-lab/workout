@@ -106,6 +106,10 @@ nav.tabs button:active{opacity:1}
 #undo.show{opacity:1;transform:none;pointer-events:auto}
 #undo span{flex:1}
 #undo button{color:#5AC8FA;font-weight:600;font-size:15px}
+.brief{font-size:14px;color:var(--sub);margin-top:10px;line-height:1.5}
+.more{margin-top:10px;border-top:.5px solid var(--sep)}
+.more summary{list-style:none;cursor:pointer;color:var(--blue);font-size:14px;font-weight:600;padding:10px 0 2px;text-align:center}
+.more summary::-webkit-details-marker{display:none}
 .fold-sum{display:block;width:100%;text-align:left;font-size:14px;color:var(--sub);padding:2px 0 0}
 .ptag{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
 .ex-head .nm{flex:1;font-size:17px;font-weight:600;text-align:left}
@@ -857,6 +861,10 @@ function weekAgg(start){
     if(any)r.days++}
   return r;
 }
+// 접었다 펴는 '자세히 보기' (펼친 상태는 화면을 다시 그려도 유지)
+const openMore=new Set();
+const moreBox=(id,html)=>`<details class="more" data-more="${id}" ${openMore.has(id)?'open':''}><summary>자세히 보기</summary>${html}</details>`;
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.more){d.open?openMore.add(d.dataset.more):openMore.delete(d.dataset.more);d.querySelector('summary').textContent=d.open?'접기':'자세히 보기'}},true);
 function weekHTML(){
   const ws=addDays(weekStart(today()),7*weekOff),cur=weekAgg(ws),prev=weekAgg(addDays(ws,-7));
   let h=`<div class="card"><div class="cal-h"><button class="chev" data-act="wk" data-v="-1">${IC.l}</button>
@@ -866,25 +874,27 @@ function weekHTML(){
   const st=(l,v,p,u)=>`<div class="tile"><div class="l">${l}</div><div class="v">${fmt(v)}${u?`<small>${u}</small>`:''}</div>${diff(v,p,u)}</div>`;
   h+=`<div class="tiles">${st('운동한 날',cur.days,prev.days,'일')}${st('세트',cur.sets,prev.sets,'')}${st('볼륨',cur.vol,prev.vol,'kg')}</div>
    <div class="sub" style="margin-top:8px">▲▼ 지난주 대비</div>`;
+  let det='';
   const mx=Math.max(1,...PARTS.map(p=>cur.parts[p]||0));
-  h+=`<div class="ttl" style="margin:18px 0 6px;font-size:15px">부위별 세트</div>`;
-  for(const p of PARTS){const v=cur.parts[p]||0;h+=`<div class="pbar"><span>${p}</span><div class="bar"><i style="width:${v/mx*100}%;background:var(--c-${p})"></i></div><span>${v} ${diff(v,prev.parts[p]||0)}</span></div>`}
+  det+=`<div class="ttl" style="margin:14px 0 6px;font-size:15px">부위별 세트</div>`;
+  for(const p of PARTS){const v=cur.parts[p]||0;det+=`<div class="pbar"><span>${p}</span><div class="bar"><i style="width:${v/mx*100}%;background:var(--c-${p})"></i></div><span>${v} ${diff(v,prev.parts[p]||0)}</span></div>`}
   const rows=Object.entries(cur.ex).sort((a,b)=>PARTS.indexOf(a[1].part)-PARTS.indexOf(b[1].part)),growth=[];
-  h+=`<div class="ttl" style="margin:18px 0 2px;font-size:15px">운동별 기록</div><table><tr><th>운동</th><th>횟수</th><th>최고 세트</th><th>성장</th></tr>`;
+  det+=`<div class="ttl" style="margin:18px 0 2px;font-size:15px">운동별 기록</div><table><tr><th>운동</th><th>횟수</th><th>최고 세트</th><th>성장</th></tr>`;
   for(const[n,e]of rows){
     const p=prevExercise(n,ws);let g='<span class="sub">첫 기록</span>';
     if(p){const pb=bestSet(p.w).be;
       if(e.bestE>0&&pb>0){const pct=(e.bestE/pb-1)*100;growth.push([n,pct,'%']);g=diff(Math.round(pct*10)/10,0,'%')}
       else{const dd=e.reps/e.n-exStats(p.w).reps;growth.push([n,dd,'회']);g=diff(Math.round(dd),0,'회')}}
-    h+=`<tr><td>${pdot(e.part)} ${esc(n)}</td><td>${e.n}회<br><span class="sub">${e.sets}세트</span></td><td>${e.best?setTxt(e.best):'-'}</td><td>${g}</td></tr>`;
+    det+=`<tr><td>${pdot(e.part)} ${esc(n)}</td><td>${e.n}회<br><span class="sub">${e.sets}세트</span></td><td>${e.best?setTxt(e.best):'-'}</td><td>${g}</td></tr>`;
   }
-  h+=`</table><div class="sub" style="margin-top:6px">성장 = 추정 1RM 기준</div>`;
+  det+=`</table><div class="sub" style="margin-top:6px">성장 = 추정 1RM 기준</div>`;
   const ins=[`${cur.days}일 운동, ${cur.sets}세트 (지난주 ${prev.days}일, ${prev.sets}세트)`];
   const miss=PARTS.filter(p=>!cur.parts[p]);if(miss.length)ins.push(`안 한 부위: <b>${miss.join(', ')}</b> — 다음 주에 챙겨보세요`);
   const up=growth.filter(g=>g[1]>0).sort((a,b)=>b[1]-a[1]);
   if(up.length)ins.push(`가장 성장: ${up.slice(0,3).map(g=>`${esc(g[0])} <span class="up">+${fmt(g[1])}${g[2]}</span>`).join(', ')}`);
   const dn=growth.filter(g=>g[1]<0);if(dn.length)ins.push(`기록이 떨어진 운동: ${dn.map(g=>esc(g[0])).join(', ')} — 휴식·컨디션 체크`);
-  h+=`<div class="ttl" style="margin:18px 0 0;font-size:15px">요약</div><ul class="ins">${ins.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  const brief=[up.length?`가장 성장 ${esc(up[0][0])} <span class="up">+${fmt(up[0][1])}${up[0][2]}</span>`:'',miss.length?`안 한 부위 ${miss.join('·')}`:'모든 부위 운동 ✓'].filter(Boolean).join(' · ');
+  h+=`<div class="brief">${brief}</div>${moreBox('week',det+`<div class="ttl" style="margin:18px 0 0;font-size:15px">요약</div><ul class="ins">${ins.map(x=>`<li>${x}</li>`).join('')}</ul>`)}</div>`;
   return h;
 }
 // ---------- 회복 ----------
@@ -1038,12 +1048,14 @@ function statsHTML(){
     if(!names.includes(statEx))statEx=names[0];
     h+=`<select id="statEx" style="margin:8px 0 4px">${names.map(n=>`<option ${n===statEx?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
     const rows=sortedDays().map(k=>({k,w:db.days[k].workouts.find(w=>w.name===statEx&&exStats(w).sets>0)})).filter(r=>r.w);
-    h+=`<table><tr><th>날짜</th><th>세트</th><th>최고</th><th>볼륨</th></tr>`;
+    const last=rows[rows.length-1],ls=exStats(last.w),pls=rows.length>1?exStats(rows[rows.length-2].w):null;
+    h+=`<div class="brief">최근 ${md(last.k)} · ${ls.sets}세트 · 최고 ${fmt(ls.max)}kg · 볼륨 ${fmt(ls.vol)}kg ${pls?diff(ls.vol,pls.vol):''}</div>`;
+    let tb=`<table><tr><th>날짜</th><th>세트</th><th>최고</th><th>볼륨</th></tr>`;
     for(let i=rows.length-1;i>=Math.max(0,rows.length-10);i--){
       const r=rows[i],s=exStats(r.w),ps=i>0?exStats(rows[i-1].w):null;
-      h+=`<tr><td>${md(r.k)}</td><td>${esc(setsText(r.w))}</td><td>${fmt(s.max)}kg</td><td>${fmt(s.vol)}${ps?'<br>'+diff(s.vol,ps.vol):''}</td></tr>`;
+      tb+=`<tr><td>${md(r.k)}</td><td>${esc(setsText(r.w))}</td><td>${fmt(s.max)}kg</td><td>${fmt(s.vol)}${ps?'<br>'+diff(s.vol,ps.vol):''}</td></tr>`;
     }
-    h+=`</table>`;
+    h+=moreBox('trend',tb+`</table>`);
   }
   h+=`</div>`;
   // 백업
