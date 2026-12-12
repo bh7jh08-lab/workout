@@ -623,7 +623,7 @@ function keepUndo(msg){
   let el=document.getElementById('undo');
   if(!el){el=document.createElement('div');el.id='undo';document.body.appendChild(el)}
   el.innerHTML=`<span>${esc(msg)}</span><button data-act="undo">되돌리기</button>`;el.classList.add('show');
-  clearTimeout(undoT);undoT=setTimeout(()=>{el.classList.remove('show');undoSnap=null},7000);
+  clearTimeout(undoT);undoT=setTimeout(()=>{el.classList.remove('show');undoSnap=null},3000);
 }
 function doUndo(){
   if(!undoSnap)return;day(undoSnap.date,true).workouts=JSON.parse(undoSnap.workouts);undoSnap=null;
