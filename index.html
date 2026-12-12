@@ -98,6 +98,10 @@ nav.tabs button:active{opacity:1}
 .ex-head .fold.open .ic{transform:rotate(90deg)}
 .card.folded .ex-head{margin-bottom:2px}
 .set-g .unit{font-size:inherit;color:var(--blue);font-weight:600}
+#undo{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:rgba(30,30,32,.94);color:#fff;font-size:15px;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s,transform .2s}
+#undo.show{opacity:1;transform:none;pointer-events:auto}
+#undo span{flex:1}
+#undo button{color:#5AC8FA;font-weight:600;font-size:15px}
 .fold-sum{display:block;width:100%;text-align:left;font-size:14px;color:var(--sub);padding:2px 0 0}
 .ptag{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
 .ex-head .nm{flex:1;font-size:17px;font-weight:600;text-align:left}
@@ -612,6 +616,19 @@ function addPicked(P){
 // 운동 하나의 카드 (세트 입력)
 // 파운드 ↔ kg (저장은 항상 kg)
 const LB=0.45359237,toLb=kg=>kg===''||kg==null?'':String(Math.round(kg/LB*10)/10),fromLb=lb=>lb===''?'':String(Math.round(lb*LB*100)/100);
+// 삭제 되돌리기: 지우기 직전 그날 운동 목록을 잠깐 보관
+let undoSnap=null,undoT=0;
+function keepUndo(msg){
+  undoSnap={date:curDate,workouts:JSON.stringify(day(curDate).workouts)};
+  let el=document.getElementById('undo');
+  if(!el){el=document.createElement('div');el.id='undo';document.body.appendChild(el)}
+  el.innerHTML=`<span>${esc(msg)}</span><button data-act="undo">되돌리기</button>`;el.classList.add('show');
+  clearTimeout(undoT);undoT=setTimeout(()=>{el.classList.remove('show');undoSnap=null},7000);
+}
+function doUndo(){
+  if(!undoSnap)return;day(undoSnap.date,true).workouts=JSON.parse(undoSnap.workouts);undoSnap=null;
+  document.getElementById('undo')?.classList.remove('show');save();render();
+}
 function exCardHTML(w){
   let h='';
   const head=`<div class="ex-head"><span class="ptag" style="--c:var(--c-${w.part})">${w.part}</span><button class="nm" data-act="rename" data-wid="${w.id}">${esc(w.name)}</button><button class="fold ${w.fold?'':'open'}" data-act="fold" data-wid="${w.id}" aria-label="${w.fold?'펼치기':'접기'}">${IC.r}</button></div>`;
@@ -1078,7 +1095,8 @@ document.addEventListener('click',e=>{
     case'rename':renameExercise(w);break;
     case'fold':w.fold=!w.fold;save();render();break;
     case'unit':w.unit=w.unit==='lb'?undefined:'lb';if(!w.unit)delete w.unit;save();render();break;
-    case'del-ex':if(confirm(`'${w.name}'을(를) 삭제할까요?`)){d.workouts=d.workouts.filter(x=>x!==w);save();render()}break;
+    case'del-ex':if(confirm(`'${w.name}'을(를) 삭제할까요?`)){keepUndo(`'${w.name}' 삭제됨`);d.workouts=d.workouts.filter(x=>x!==w);save();render()}break;
+    case'undo':doUndo();break;
     case'add-set':{const l=w.sets[w.sets.length-1]||{w:'',r:''};w.sets.push({w:l.w,r:l.r,done:false});save();render();break}
     case'ok-set':{const i=+b.dataset.si;
       if(curDate>today()){alert('예정된 운동이에요.\n완료 체크는 그날 당일에 할 수 있어요.');return}
@@ -1090,7 +1108,7 @@ document.addEventListener('click',e=>{
       }else{s.done=false;const n=w.sets[i+1];
         if(n&&i+1===w.sets.length-1&&n.done===false&&n.w===s.w&&n.r===s.r)w.sets.pop()}
       save();render();break}
-    case'del-set':w.sets.splice(+b.dataset.si,1);if(!w.sets.length)d.workouts=d.workouts.filter(x=>x!==w);save();render();break;
+    case'del-set':keepUndo('세트 삭제됨');w.sets.splice(+b.dataset.si,1);if(!w.sets.length)d.workouts=d.workouts.filter(x=>x!==w);save();render();break;
     case'snote':openSets.has(s)?openSets.delete(s):openSets.add(s);render();break;
     case'warm':s.warm?delete s.warm:s.warm=true;save();render();break;
     case'feel':s.feel===v?delete s.feel:s.feel=v;save();render();break;
