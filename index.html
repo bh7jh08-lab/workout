@@ -1231,7 +1231,7 @@ function mergeBackup(raw){
   }
   for(const p in inc.customEx||{})for(const n of inc.customEx[p])saveCustom(p,n);
   for(const f of inc.customFoods||[])if(!db.customFoods.some(x=>x.name===f.name))db.customFoods.push(f);
-  if(wasEmpty)db.settings=Object.assign(db.settings,inc.settings);  // 새로 설치한 경우 설정도 복원
+  db.settings=Object.assign(db.settings,raw.settings||{});  // 백업에 있던 설정(탭 순서·목표·테마·질문 여부 등)을 항상 그대로 복원
   return{newDays,merged};
 }
 function backupStatus(){
